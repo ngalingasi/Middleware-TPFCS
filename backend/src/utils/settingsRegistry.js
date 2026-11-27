@@ -129,6 +129,14 @@ const FIELDS = [
     affects: 'bill change requests'
   },
   {
+    key: 'gepg_pay_typ', group: 'identifiers', env: ['GEPG_PAY_TYP'], critical: true, default: '2',
+    label: 'Pay type', abbr: 'PayTyp',
+    meaning: 'PayTyp in the bill header. 2 = pay any control number (what GePG gave as the default for a single bill); 1 = pay all control numbers at once.',
+    example: '2', providedBy: 'GePG',
+    input: 'select', options: [{ value: '2', label: '2 - Pay any control number' }, { value: '1', label: '1 - Pay all control numbers at once' }],
+    affects: 'every bill, bill reuse and bill change request'
+  },
+  {
     key: 'gepg_alg', group: 'identifiers', env: ['GEPG_ALG'], critical: true,
     label: 'Gepg-Alg', abbr: 'Signature algorithm identifier',
     meaning: 'Value of the Gepg-Alg header, naming the signature algorithm. GePG gives it to you during integration.',

@@ -6,13 +6,18 @@
 const xml2js = require('xml2js');
 const { ACK, gepgError } = require('./gepgErrors');
 
-// Normal bills only (BillTyp 1), PayTyp 2 (pay any control number), which GePG gives as the default for a single bill. RtrRespFlg and RemFlag are left out to match the spec samples;
+// Normal bills only (BillTyp 1), built tag for tag like the v5 document's samples (GePG checks the tags and their order).
+// PayTyp comes from Settings (gepg_pay_typ, default 2: pay any control number). RtrRespFlg and RemFlag are left out to match the spec samples;
 // confirm with GePG before go-live
 // GePG amounts are Numeric(32,2) and its samples always carry two decimals (0.00, 1000.00)
 const money = (value) => {
   const n = Number(value);
   return Number.isFinite(n) ? n.toFixed(2) : value;
 };
+
+// GePG: every tag in the document's sample must be sent, in the same order; only values may be
+// empty. An empty value must be written <Tag/>, not <Tag></Tag>: GePG checks our signature against
+// its own re-written copy of the XML, which uses <Tag/>, so <Tag></Tag> fails with 7303.
 
 class XMLBuilder {
   constructor() {
@@ -32,7 +37,6 @@ class XMLBuilder {
       UseItemRefOnPay: item.useItemRefOnPay || 'N',
       BillItemAmt: money(item.billItemAmount),
       BillItemEqvAmt: money(item.billItemEquivAmount),
-      // BillItemMiscAmt is left out: it is in the field table but in none of GePG's v5 sample requests
       CollSp: item.collSp || billData.spCode
     }));
 
@@ -41,8 +45,8 @@ class XMLBuilder {
       SpCode: billData.spCode,
       CollCentCode: billData.collCentCode || '',
       BillDesc: billData.billDescription,
-      // CustTin only when there is one (GePG: mandatory only with CustIdTyp 4); an empty tag is dropped below
-      CustTin: billData.custTin || undefined,
+      // empty unless CustIdTyp is 4; the empty tag is what GePG accepted in the first UAT request
+      CustTin: billData.custTin || '',
       CustId: billData.payerId,
       CustIdTyp: billData.custIdTyp || '5',
       CustAccnt: billData.custAccnt || '',
@@ -70,8 +74,6 @@ class XMLBuilder {
       billDtl.BillCntrNum = billData.paymentControlNumber;
       billDtl.ReuseReasn = billData.reuseReason || 'Bill resubmission';
     }
-
-    if (billDtl.CustTin === undefined) delete billDtl.CustTin;
 
     billDtl.BillItems = { BillItem: billItems };
 

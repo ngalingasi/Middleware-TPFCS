@@ -9,7 +9,8 @@
     "migrate": "node src/database/migrate.js",
     "migrate:auth": "node src/database/migrate-auth.js",
     "docs:export": "node scripts/export-docs.js",
-    "docs:check": "node scripts/check-docs.js"
+    "docs:check": "node scripts/check-docs.js",
+    "check:xml": "node scripts/check-gepg-xml.js"
   },
   "keywords": [
     "gepg",

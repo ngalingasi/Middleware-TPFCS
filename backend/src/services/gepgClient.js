@@ -140,6 +140,7 @@ class GePGClient {
       billData.sysCode = this.sysCode;
       billData.spGrpCode = this.spGrpCode;
       billData.reqId = billData.reqId || this.generateReqId();
+      billData.payType = billData.payType || settings.get('gepg_pay_typ');
 
       const xmlMessage = xmlBuilder.buildBillSubmissionRequest(billData);
       const response = await this.sendRequest(this.endpoints.billSubmission, xmlMessage, true, settings.get('gepg_com'), 'bill_submission');
@@ -158,6 +159,7 @@ class GePGClient {
       billData.sysCode = this.sysCode;
       billData.spGrpCode = this.spGrpCode;
       billData.reqId = billData.reqId || this.generateReqId();
+      billData.payType = billData.payType || settings.get('gepg_pay_typ');
 
       const xmlMessage = xmlBuilder.buildBillSubmissionRequest(billData);
       const response = await this.sendRequest(this.endpoints.billReuse, xmlMessage, true, settings.get('gepg_com_reuse'), 'bill_reuse');
@@ -175,6 +177,7 @@ class GePGClient {
       billData.sysCode = this.sysCode;
       billData.spGrpCode = this.spGrpCode;
       billData.reqId = billData.reqId || this.generateReqId();
+      billData.payType = billData.payType || settings.get('gepg_pay_typ');
 
       const xmlMessage = xmlBuilder.buildBillChangeRequest(billData);
       const response = await this.sendRequest(this.endpoints.billUpdate, xmlMessage, true, settings.get('gepg_com_change'), 'bill_change');
