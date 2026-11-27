@@ -8,6 +8,12 @@ const { ACK, gepgError } = require('./gepgErrors');
 
 // Normal bills only (BillTyp 1), PayTyp 2 (pay any control number), which GePG gives as the default for a single bill. RtrRespFlg and RemFlag are left out to match the spec samples;
 // confirm with GePG before go-live
+// GePG amounts are Numeric(32,2) and its samples always carry two decimals (0.00, 1000.00)
+const money = (value) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? n.toFixed(2) : value;
+};
+
 class XMLBuilder {
   constructor() {
     this.builder = new xml2js.Builder({
@@ -24,9 +30,9 @@ class XMLBuilder {
       GfsCode: item.gfsCode,
       BillItemRef: item.billItemRef,
       UseItemRefOnPay: item.useItemRefOnPay || 'N',
-      BillItemAmt: item.billItemAmount,
-      BillItemEqvAmt: item.billItemEquivAmount,
-      BillItemMiscAmt: item.billItemMiscAmount || 0,
+      BillItemAmt: money(item.billItemAmount),
+      BillItemEqvAmt: money(item.billItemEquivAmount),
+      // BillItemMiscAmt is left out: it is in the field table but in none of GePG's v5 sample requests
       CollSp: item.collSp || billData.spCode
     }));
 
@@ -35,7 +41,8 @@ class XMLBuilder {
       SpCode: billData.spCode,
       CollCentCode: billData.collCentCode || '',
       BillDesc: billData.billDescription,
-      CustTin: billData.custTin || '',
+      // CustTin only when there is one (GePG: mandatory only with CustIdTyp 4); an empty tag is dropped below
+      CustTin: billData.custTin || undefined,
       CustId: billData.payerId,
       CustIdTyp: billData.custIdTyp || '5',
       CustAccnt: billData.custAccnt || '',
@@ -46,15 +53,15 @@ class XMLBuilder {
       BillExprDt: billData.billExpiryDate,
       BillGenBy: billData.billGeneratedBy,
       BillApprBy: billData.billApprovedBy,
-      BillAmt: billData.billAmount,
-      BillEqvAmt: billData.billEquivAmount,
-      MinPayAmt: billData.minPayAmt != null ? billData.minPayAmt : 0.01,
+      BillAmt: money(billData.billAmount),
+      BillEqvAmt: money(billData.billEquivAmount),
+      MinPayAmt: money(billData.minPayAmt != null ? billData.minPayAmt : 0.01),
       Ccy: billData.currency || 'TZS',
-      ExchRate: billData.exchRate || '1.00',
+      ExchRate: money(billData.exchRate || 1),
       BillPayOpt: billData.billPayOption || '1',
       PayPlan: billData.payPlan || '1',
       PayLimTyp: billData.payLimTyp || '1',
-      PayLimAmt: billData.payLimAmt != null ? billData.payLimAmt : 0,
+      PayLimAmt: money(billData.payLimAmt != null ? billData.payLimAmt : 0),
       CollPsp: billData.collPsp || ''
     };
 
@@ -63,6 +70,8 @@ class XMLBuilder {
       billDtl.BillCntrNum = billData.paymentControlNumber;
       billDtl.ReuseReasn = billData.reuseReason || 'Bill resubmission';
     }
+
+    if (billDtl.CustTin === undefined) delete billDtl.CustTin;
 
     billDtl.BillItems = { BillItem: billItems };
 

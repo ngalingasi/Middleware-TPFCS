@@ -4,6 +4,7 @@
 // └──────────────────────────────────────────────────────────────────────────┘
 
 const customerAccount = require('../utils/customerAccount');
+const timezone = require('../utils/timezone');
 const { validationResult } = require('express-validator');
 const Bill = require('../models/Bill');
 const BillItem = require('../models/BillItem');
@@ -174,9 +175,9 @@ function ackFailureBody(ack, response) {
   };
 }
 
+// GePG wants local (Tanzania) time; toISOString gave UTC, 3 hours behind
 function formatDateTime(date) {
-  const d = new Date(date);
-  return d.toISOString().replace(/\.\d{3}Z$/, '');
+  return timezone.gepgDateTime(date);
 }
 
 async function submitBill(req, res) {

@@ -3,6 +3,9 @@
 // │ Server entry point
 // └──────────────────────────────────────────────────────────────────────────┘
 
+// first: every date below depends on it
+require('./utils/timezone');
+
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');

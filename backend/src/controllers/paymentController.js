@@ -3,6 +3,7 @@
 // │ Payment controller
 // └──────────────────────────────────────────────────────────────────────────┘
 
+const timezone = require('../utils/timezone');
 const Payment = require('../models/Payment');
 const Bill = require('../models/Bill');
 const caller = require('../utils/caller');
@@ -128,8 +129,8 @@ async function getPaymentById(req, res) {
 
 async function getPaymentStatistics(req, res) {
   try {
-    const startDate = req.query.startDate || new Date().toISOString().split('T')[0];
-    const endDate = req.query.endDate || new Date().toISOString().split('T')[0];
+    const startDate = req.query.startDate || timezone.today();
+    const endDate = req.query.endDate || timezone.today();
 
     const system = caller.systemOf(req);
     const stats = await Payment.getStatistics(startDate, endDate, system ? system.id : undefined);
