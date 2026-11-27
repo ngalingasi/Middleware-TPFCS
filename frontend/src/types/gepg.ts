@@ -118,6 +118,10 @@ export interface CreateBillPayload {
   billExpiryDate: string;
   payerId: string;
   payerName: string;
+  // 1 NIN, 2 Zanzibar ID, 3 driving licence, 4 TIN, 5 any other ID
+  custIdTyp?: string;
+  // the customer's account or service number; the bridge makes one when it is empty
+  custAccnt?: string;
   payerCellNumber?: string;
   payerEmail?: string;
   billDescription?: string;

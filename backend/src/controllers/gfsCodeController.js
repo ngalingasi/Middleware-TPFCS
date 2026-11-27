@@ -107,6 +107,32 @@ async function updateGfsCode(req, res) {
   }
 }
 
+async function renameGfsCode(req, res) {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ success: false, message: errors.array()[0].msg, errors: errors.array() });
+    }
+    const existing = await GfsCode.findById(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: 'GFS code not found' });
+
+    const code = String(req.body.code).trim();
+    if (code === existing.code) return res.status(400).json({ success: false, message: 'That is already its code' });
+
+    const result = await GfsCode.rename(existing.id, code);
+    await ActivityLog.create({
+      user_id: req.user.id, action: 'GFS_RENAME', entity_type: 'gfs_code', entity_id: code,
+      description: `GFS code ${result.from} renamed to ${result.to}; ${result.billItemsMoved} item(s) of bills without a control number moved to it`,
+      ip_address: clientIp(req), user_agent: req.headers['user-agent'], request_data: { from: result.from, to: result.to }, response_data: null, status: 'SUCCESS'
+    });
+    res.json({ success: true, message: `GFS code ${result.from} is now ${result.to}`, data: result });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ success: false, message: 'Another GFS code already has that number' });
+    console.error('Rename GFS code error:', error);
+    res.status(500).json({ success: false, message: 'Failed to rename the GFS code' });
+  }
+}
+
 async function deleteGfsCode(req, res) {
   try {
     const { id } = req.params;
@@ -128,5 +154,6 @@ module.exports = {
   getGfsCodesAdmin,
   createGfsCode,
   updateGfsCode,
+  renameGfsCode,
   deleteGfsCode
 };

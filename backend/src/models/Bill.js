@@ -96,6 +96,11 @@ class Bill {
     return rows.length > 0 ? rows[0] : null;
   }
 
+  // fills in the customer account of an older bill saved without one, so it stays the same on every resubmission
+  async setCustomerAccountIfMissing(billId, custAccnt) {
+    await db.query("UPDATE bills SET cust_accnt = ? WHERE bill_id = ? AND (cust_accnt IS NULL OR cust_accnt = '')", [custAccnt, billId]);
+  }
+
   // Bills eligible for cancellation per GePG rules (not already paid/cancelled)
   async findCancellable(billId) {
     const [rows] = await db.query(

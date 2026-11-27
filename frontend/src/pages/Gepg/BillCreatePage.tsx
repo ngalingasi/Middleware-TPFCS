@@ -22,16 +22,58 @@ import { gepgErrorMessage } from '../../utils/gepgError';
 interface ItemRow {
   uid: number; // stable identity for React's key - array index isn't
   billItemRef: string;
+  refEdited: boolean; // once the user types a reference it no longer follows the Bill ID
   billItemAmount: string;
   gfsCode: string;
 }
+
+// GePG's CustIdTyp: what kind of number the Payer ID is
+const ID_TYPES = [
+  { value: '5', label: 'Other ID' },
+  { value: '1', label: 'NIN (National ID)' },
+  { value: '2', label: 'Zanzibar ID' },
+  { value: '3', label: 'Driving licence' },
+  { value: '4', label: 'TIN' },
+];
+
+const ID_HINT: Record<string, string> = {
+  '5': 'Any other number you know the payer by, e.g. a customer or file number',
+  '1': 'The NIN exactly as on the card',
+  '2': 'The Zanzibar ID number exactly as on the card',
+  '3': 'The licence number exactly as on the card',
+  '4': 'The TIN; it is also sent to GePG as the payer\'s TIN',
+};
+
+// BILL-251127-K4F9Q: date plus 5 random letters/digits; the user can change it
+function newBillId() {
+  const d = new Date();
+  const date = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const random = Array.from(crypto.getRandomValues(new Uint32Array(5)), (n) => chars[n % chars.length]).join('');
+  return `BILL-${date}-${random}`;
+}
+
+// what the bridge generates when Customer account is left empty (backend utils/customerAccount.js);
+// a very long payer ID becomes a short code there, so the preview only says "generated"
+const generatedAccount = (payerId: string) => {
+  const payer = payerId.toUpperCase().replace(/[^A-Z0-9]+/g, '');
+  const account = `TPF-${payer}`;
+  return payer && account.length <= 30 ? account : '';
+};
+
+const itemRef = (billId: string, index: number) => `${billId.trim() || 'ITEM'}-${String(index + 1).padStart(2, '0')}`;
+
+const selectClass =
+  'h-9 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
 
 export default function BillCreatePage() {
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
 
-  const [billId, setBillId] = useState('');
+  const [billId, setBillId] = useState(newBillId);
+  const [custIdTyp, setCustIdTyp] = useState('5');
   const [payerId, setPayerId] = useState('');
+  const [custAccnt, setCustAccnt] = useState('');
   const [payerName, setPayerName] = useState('');
   const [payerCellNumber, setPayerCellNumber] = useState('');
   const [payerEmail, setPayerEmail] = useState('');
@@ -40,8 +82,19 @@ export default function BillCreatePage() {
   const [currency, setCurrency] = useState('TZS');
 
   const nextUid = useRef(1);
-  const emptyItem = (): ItemRow => ({ uid: nextUid.current++, billItemRef: '', billItemAmount: '', gfsCode: '' });
-  const [items, setItems] = useState<ItemRow[]>(() => [emptyItem()]);
+  const emptyItem = (index: number, forBill: string): ItemRow => ({
+    uid: nextUid.current++,
+    billItemRef: itemRef(forBill, index),
+    refEdited: false,
+    billItemAmount: '',
+    gfsCode: '',
+  });
+  const [items, setItems] = useState<ItemRow[]>(() => [emptyItem(0, billId)]);
+
+  // references nobody has typed over follow the Bill ID and the item's position
+  useEffect(() => {
+    setItems((prev) => prev.map((it, i) => (it.refEdited ? it : { ...it, billItemRef: itemRef(billId, i) })));
+  }, [billId]);
   const [submitImmediately, setSubmitImmediately] = useState(true);
 
   const [gfsCodes, setGfsCodes] = useState<GfsCodeRecord[]>([]);
@@ -62,12 +115,13 @@ export default function BillCreatePage() {
 
   const totalAmount = items.reduce((sum, it) => sum + (parseFloat(it.billItemAmount) || 0), 0);
 
-  const updateItem = (uid: number, field: keyof ItemRow, value: string) => {
-    setItems((prev) => prev.map((it) => (it.uid === uid ? { ...it, [field]: value } : it)));
+  const updateItem = (uid: number, field: 'billItemRef' | 'billItemAmount' | 'gfsCode', value: string) => {
+    setItems((prev) => prev.map((it) => (it.uid === uid ? { ...it, [field]: value, ...(field === 'billItemRef' ? { refEdited: true } : {}) } : it)));
   };
 
-  const addItem = () => setItems((prev) => [...prev, emptyItem()]);
-  const removeItem = (uid: number) => setItems((prev) => prev.filter((it) => it.uid !== uid));
+  const addItem = () => setItems((prev) => [...prev, emptyItem(prev.length, billId)]);
+  const removeItem = (uid: number) =>
+    setItems((prev) => prev.filter((it) => it.uid !== uid).map((it, i) => (it.refEdited ? it : { ...it, billItemRef: itemRef(billId, i) })));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,6 +148,8 @@ export default function BillCreatePage() {
       billExpiryDate,
       payerId,
       payerName,
+      custIdTyp,
+      custAccnt: custAccnt.trim() || undefined,
       payerCellNumber: payerCellNumber || undefined,
       payerEmail: payerEmail || undefined,
       billDescription: billDescription || undefined,
@@ -133,7 +189,15 @@ export default function BillCreatePage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label>Bill ID *</Label>
-              <Input value={billId} onChange={(e) => setBillId(e.target.value)} placeholder="e.g. BILL-0001" />
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <Input value={billId} onChange={(e) => setBillId(e.target.value)} placeholder="e.g. BILL-0001" />
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={() => setBillId(newBillId())}>
+                  New ID
+                </Button>
+              </div>
+              <p className="mt-1 text-xs text-gray-400">Generated for you; change it to your own number if you have one.</p>
             </div>
             <div>
               <Label>Expiry Date *</Label>
@@ -153,8 +217,31 @@ export default function BillCreatePage() {
         <ComponentCard title="Payer">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
+              <Label>Payer ID type *</Label>
+              <select className={selectClass} value={custIdTyp} onChange={(e) => setCustIdTyp(e.target.value)}>
+                {ID_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <Label>Payer ID *</Label>
               <Input value={payerId} onChange={(e) => setPayerId(e.target.value)} />
+              <p className="mt-1 text-xs text-gray-400">{ID_HINT[custIdTyp]}</p>
+            </div>
+            <div>
+              <Label>Customer account</Label>
+              <Input
+                value={custAccnt}
+                onChange={(e) => setCustAccnt(e.target.value.slice(0, 50))}
+                placeholder={generatedAccount(payerId) || 'Generated from the Payer ID'}
+              />
+              <p className="mt-1 text-xs text-gray-400">
+                The payer's account or service number with you (customer, file or registration number). Leave it empty and the bridge uses{' '}
+                {generatedAccount(payerId) ? <span className="font-mono">{generatedAccount(payerId)}</span> : 'one made from the Payer ID'}.
+              </p>
             </div>
             <div>
               <Label>Payer Name *</Label>
@@ -179,14 +266,16 @@ export default function BillCreatePage() {
               </p>
             )}
             {items.map((item) => (
-              <div key={item.uid} className="grid grid-cols-1 gap-3 rounded-lg border border-gray-100 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] dark:border-gray-800">
+              <div key={item.uid} className="grid grid-cols-1 items-start gap-3 rounded-lg border border-gray-100 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] dark:border-gray-800">
                 <div>
                   <Label>Item Ref *</Label>
                   <Input value={item.billItemRef} onChange={(e) => updateItem(item.uid, 'billItemRef', e.target.value)} />
+                  {!item.refEdited && <p className="mt-1 text-xs text-gray-400">Generated; you can change it</p>}
                 </div>
                 <div>
                   <Label>GFS Code *</Label>
                   <Select
+                    className="!h-9 !px-3 !py-2"
                     options={gfsCodeOptions}
                     defaultValue={item.gfsCode}
                     placeholder={loadingGfsCodes ? 'Loading…' : 'Select GFS code'}
@@ -197,8 +286,12 @@ export default function BillCreatePage() {
                   <Label>Amount *</Label>
                   <Input type="number" min="0.01" step={0.01} value={item.billItemAmount} onChange={(e) => updateItem(item.uid, 'billItemAmount', e.target.value)} />
                 </div>
-                <div className="flex items-end">
-                  <Button type="button" variant="outline" size="sm" onClick={() => removeItem(item.uid)} disabled={items.length === 1}>
+                <div>
+                  {/* an empty label of the same height keeps the button level with the inputs, whatever hints show below them */}
+                  <Label className="invisible hidden sm:block">
+                    Remove
+                  </Label>
+                  <Button type="button" variant="outline" size="sm" className="h-9 w-full sm:w-auto" onClick={() => removeItem(item.uid)} disabled={items.length === 1}>
                     Remove
                   </Button>
                 </div>

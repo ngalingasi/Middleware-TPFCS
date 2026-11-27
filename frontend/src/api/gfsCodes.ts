@@ -21,5 +21,9 @@ export const gfsCodesApi = {
   update: (id: number, updates: { description?: string; status?: GfsCodeStatus; billingSystemId?: number | null }) =>
     gepgClient.patch<GepgApiResponse<unknown>>(`/gfs-codes/${id}`, updates),
 
+  // changes the number; bills without a control number yet move to the new one
+  rename: (id: number, code: string) =>
+    gepgClient.post<GepgApiResponse<{ from: string; to: string; billItemsMoved: number }> & { message: string }>(`/gfs-codes/${id}/rename`, { code }),
+
   delete: (id: number) => gepgClient.delete<GepgApiResponse<unknown>>(`/gfs-codes/${id}`),
 };

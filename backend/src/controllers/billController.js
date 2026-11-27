@@ -3,6 +3,7 @@
 // │ Bill controller
 // └──────────────────────────────────────────────────────────────────────────┘
 
+const customerAccount = require('../utils/customerAccount');
 const { validationResult } = require('express-validator');
 const Bill = require('../models/Bill');
 const BillItem = require('../models/BillItem');
@@ -81,6 +82,16 @@ async function loadBillDataForSubmission(billId, actor) {
 
   const items = await BillItem.findByBillId(billId);
 
+  // bills saved before the bridge generated customer accounts: make one now and keep it
+  let custAccnt = bill.cust_accnt;
+  if (!custAccnt || !String(custAccnt).trim()) {
+    const systemCode = bill.billing_system_id && bill.external_ref && bill.bill_id.endsWith(`-${bill.external_ref}`)
+      ? bill.bill_id.slice(0, bill.bill_id.length - bill.external_ref.length - 1)
+      : null;
+    custAccnt = customerAccount.generate(systemCode, bill.payer_id);
+    await Bill.setCustomerAccountIfMissing(bill.bill_id, custAccnt);
+  }
+
   return {
     billId: bill.bill_id,
     billAmount: bill.bill_amount,
@@ -99,9 +110,10 @@ async function loadBillDataForSubmission(billId, actor) {
     billEquivAmount: bill.bill_equiv_amount,
     billPayOption: bill.bill_pay_option,
     // v5 fields the create form doesn't collect yet; xmlBuilder defaults apply when null
-    custTin: bill.cust_tin,
-    custIdTyp: bill.cust_id_typ,
-    custAccnt: bill.cust_accnt,
+    // bills saved before these defaults: other ID (5); a TIN-type bill carries the TIN in CustTin too
+    custIdTyp: bill.cust_id_typ || '5',
+    custTin: bill.cust_tin || (String(bill.cust_id_typ) === '4' ? bill.payer_id : null),
+    custAccnt,
     collCentCode: bill.coll_cent_code,
     minPayAmt: bill.min_pay_amt,
     exchRate: bill.exch_rate,

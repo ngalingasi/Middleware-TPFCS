@@ -19,9 +19,17 @@ router.post(
   authenticate,
   authorize('ADMIN'),
   [
-    body('code').notEmpty().withMessage('Code is required').isLength({ max: 20 }).withMessage('Code must be 20 characters or fewer')
+    body('code').trim().matches(/^\d{1,20}$/).withMessage('A GFS code is digits only, up to 20, e.g. 140101')
   ],
   gfsCodeController.createGfsCode
+);
+
+router.post(
+  '/:id/rename',
+  authenticate,
+  authorize('ADMIN'),
+  [body('code').trim().matches(/^\d{1,20}$/).withMessage('A GFS code is digits only, up to 20, e.g. 140101')],
+  gfsCodeController.renameGfsCode
 );
 
 router.patch(

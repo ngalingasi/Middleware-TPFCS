@@ -99,6 +99,30 @@ class GfsCode {
     await db.query(`UPDATE gfs_codes SET ${fields.join(', ')} WHERE id = ?`, params);
   }
 
+  // Changes a code's number. Bills that GePG has not given a control number yet are moved to the
+  // new number too, so a retry sends it; issued, paid and cancelled bills keep what was sent.
+  async rename(id, newCode) {
+    const connection = await db.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [[row]] = await connection.query('SELECT code FROM gfs_codes WHERE id = ? FOR UPDATE', [id]);
+      await connection.query('UPDATE gfs_codes SET code = ? WHERE id = ?', [newCode, id]);
+      const [moved] = await connection.query(
+        `UPDATE bill_items bi JOIN bills b ON b.bill_id = bi.bill_id
+            SET bi.gfs_code = ?
+          WHERE bi.gfs_code = ? AND b.payment_control_number IS NULL AND b.status NOT IN ('PAID', 'CANCELLED')`,
+        [newCode, row.code]
+      );
+      await connection.commit();
+      return { from: row.code, to: newCode, billItemsMoved: moved.affectedRows };
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+
   async delete(id) {
     await db.query('DELETE FROM gfs_codes WHERE id = ?', [id]);
   }

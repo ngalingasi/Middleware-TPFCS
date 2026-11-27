@@ -163,7 +163,8 @@ Request body (JSON):
 | `items[].billItemAmount` | number | yes | Item amount, greater than zero. |
 | `items[].billItemEquivAmount` | number | yes | Item amount in TZS. |
 | `items[].gfsCode` | string | yes | The revenue code (GFS code). It must be one of the codes linked to your billing system (see GET /api/v1/gfs-codes); any other code refuses the bill. |
-| `custTin, custIdTyp, custAccnt, collCentCode, minPayAmt, exchRate, payPlan, payLimTyp, payLimAmt, collPsp` | various | no | Other GePG v5 bill fields, passed through when you need them (custIdTyp: 1 national ID, 2 driver's licence, 3 tax ID, 4 wallet number). |
+| `custAccnt` | string | no | The customer's account or service number in your system (customer number, file number, registration number), up to 50 characters. GePG requires one on every bill; if you leave it out the bridge makes one from your system code and the payer id, e.g. CSMIS-P1001, and always the same one for the same payer. |
+| `custTin, custIdTyp, collCentCode, minPayAmt, exchRate, payPlan, payLimTyp, payLimAmt, collPsp` | various | no | Other GePG v5 bill fields, passed through when you need them (custIdTyp: the kind of ID in payerId: 1 NIN, 2 Zanzibar ID, 3 driving licence, 4 TIN, 5 any other ID; defaults to 5. With 4, custTin is filled from payerId if you leave it out.). |
 
 Example:
 
@@ -2134,3 +2135,4 @@ The code in an error response is a GePG response code. Common ones: 7242 invalid
 | `7335` | Requested bill control number does not exist |
 | `7336` | Requested bill amount has reached the maximum payable limit |
 | `7337` | Requested resource is not available |
+| `7385` | Invalid customer account number or customer service detail number |

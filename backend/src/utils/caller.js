@@ -4,6 +4,7 @@
 // └──────────────────────────────────────────────────────────────────────────┘
 
 const Bill = require('../models/Bill');
+const customerAccount = require('./customerAccount');
 
 // GePG's BillId is String(100); the system code and a dash are added in front of the caller's own reference
 const MAX_REF_LENGTH = 87;
@@ -21,8 +22,23 @@ function systemOf(req) {
 function prepare(system, body, actor) {
   const ref = String(body.billId === undefined || body.billId === null ? '' : body.billId).trim();
 
+  if (body.custAccnt !== undefined && body.custAccnt !== null && String(body.custAccnt).trim().length > customerAccount.MAX_LENGTH) {
+    return { error: { code: '7242', message: `custAccnt can be at most ${customerAccount.MAX_LENGTH} characters` } };
+  }
+  // GePG needs a customer account on every bill; the bridge makes one when the caller has none
+  const custAccnt = customerAccount.resolve(body.custAccnt, system && system.code, body.payerId);
+
+  // CustIdTyp: 1 NIN, 2 Zanzibar ID, 3 driving licence, 4 TIN, 5 any other ID (the default).
+  // With 4 the TIN goes in CustId and GePG also wants CustTin, so it is copied when missing.
+  const rawType = body.custIdTyp === undefined || body.custIdTyp === null ? '' : String(body.custIdTyp).trim();
+  if (rawType && !/^[1-5]$/.test(rawType)) {
+    return { error: { code: '7242', message: 'custIdTyp must be 1 to 5 (1 NIN, 2 Zanzibar ID, 3 driving licence, 4 TIN, 5 any other ID)' } };
+  }
+  const custIdTyp = rawType || '5';
+  const custTin = String(body.custTin || '').trim() || (custIdTyp === '4' ? String(body.payerId || '').trim() : '');
+
   if (!system) {
-    return { bill: { ...body, billId: ref, generatedBy: actor } };
+    return { bill: { ...body, billId: ref, custAccnt, custIdTyp, custTin, generatedBy: actor } };
   }
   if (!ref) {
     return { error: { code: '7227', message: 'Bill ID is required' } };
@@ -36,6 +52,9 @@ function prepare(system, body, actor) {
       ...body,
       billId: `${system.code}-${ref}`,
       externalRef: ref,
+      custAccnt,
+      custIdTyp,
+      custTin,
       billingSystemId: system.id,
       generatedBy: actor
     }

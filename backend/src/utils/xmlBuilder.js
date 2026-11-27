@@ -6,7 +6,7 @@
 const xml2js = require('xml2js');
 const { ACK, gepgError } = require('./gepgErrors');
 
-// Normal bills only (BillTyp 1). RtrRespFlg and RemFlag are left out to match the spec samples;
+// Normal bills only (BillTyp 1), PayTyp 2 (pay any control number), which GePG gives as the default for a single bill. RtrRespFlg and RemFlag are left out to match the spec samples;
 // confirm with GePG before go-live
 class XMLBuilder {
   constructor() {
@@ -37,7 +37,7 @@ class XMLBuilder {
       BillDesc: billData.billDescription,
       CustTin: billData.custTin || '',
       CustId: billData.payerId,
-      CustIdTyp: billData.custIdTyp || '1',
+      CustIdTyp: billData.custIdTyp || '5',
       CustAccnt: billData.custAccnt || '',
       CustName: billData.payerName,
       CustCellNum: billData.payerCellNumber,
@@ -77,7 +77,7 @@ class XMLBuilder {
           SpGrpCode: billData.spGrpCode || billData.spCode,
           SysCode: billData.sysCode,
           BillTyp: '1',
-          PayTyp: billData.payType || '1',
+          PayTyp: billData.payType || '2',
           GrpBillId: billData.billId
         },
         BillDtls: {
@@ -106,7 +106,7 @@ class XMLBuilder {
           SpGrpCode: data.spGrpCode || data.spCode,
           SysCode: data.sysCode,
           BillTyp: '1',
-          PayTyp: data.payType || '1',
+          PayTyp: data.payType || '2',
           GrpBillId: data.billId
         },
         BillDtls: {

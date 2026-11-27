@@ -54,6 +54,7 @@ const GEPG_CODES = {
   '7240': 'Failed to save transaction',
   '7241': 'Invalid session',
   '7242': 'Invalid request data',
+  '7385': 'Invalid customer account number or customer service detail number',
   '7243': 'Invalid credit account',
   '7244': 'Invalid transfer amount',
   '7245': 'Invalid credit account name',

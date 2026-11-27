@@ -164,7 +164,8 @@ function buildDocs({ baseUrl = 'https://bridge.example.com', system = null } = {
     { name: 'items[].billItemAmount', type: 'number', required: true, description: 'Item amount, greater than zero.', example: 500000 },
     { name: 'items[].billItemEquivAmount', type: 'number', required: true, description: 'Item amount in TZS.', example: 500000 },
     { name: 'items[].gfsCode', type: 'string', required: true, description: 'The revenue code (GFS code). It must be one of the codes linked to your billing system (see GET /api/v1/gfs-codes); any other code refuses the bill.', example: '140368' },
-    { name: 'custTin, custIdTyp, custAccnt, collCentCode, minPayAmt, exchRate, payPlan, payLimTyp, payLimAmt, collPsp', type: 'various', required: false, description: 'Other GePG v5 bill fields, passed through when you need them (custIdTyp: 1 national ID, 2 driver\'s licence, 3 tax ID, 4 wallet number).', example: '' }
+    { name: 'custAccnt', type: 'string', required: false, description: 'The customer\'s account or service number in your system (customer number, file number, registration number), up to 50 characters. GePG requires one on every bill; if you leave it out the bridge makes one from your system code and the payer id, e.g. CSMIS-P1001, and always the same one for the same payer.', example: 'CUST-55' },
+    { name: 'custTin, custIdTyp, collCentCode, minPayAmt, exchRate, payPlan, payLimTyp, payLimAmt, collPsp', type: 'various', required: false, description: 'Other GePG v5 bill fields, passed through when you need them (custIdTyp: the kind of ID in payerId: 1 NIN, 2 Zanzibar ID, 3 driving licence, 4 TIN, 5 any other ID; defaults to 5. With 4, custTin is filled from payerId if you leave it out.).', example: '' }
   ];
 
   const billRow = {

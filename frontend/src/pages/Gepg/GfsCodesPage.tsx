@@ -26,6 +26,10 @@ export default function GfsCodesPage() {
   const [description, setDescription] = useState('');
   const [systems, setSystems] = useState<BillingSystem[]>([]);
   const [systemId, setSystemId] = useState('');
+  const [renaming, setRenaming] = useState<GfsCodeRecord | null>(null);
+  const [newCode, setNewCode] = useState('');
+  const [renameError, setRenameError] = useState('');
+  const [renameBusy, setRenameBusy] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -68,6 +72,29 @@ export default function GfsCodesPage() {
       load();
     } catch {
       toast.error('Failed to update GFS code');
+    }
+  };
+
+  const openRename = (record: GfsCodeRecord) => {
+    setRenaming(record);
+    setNewCode('');
+    setRenameError('');
+  };
+
+  const handleRename = async () => {
+    if (!renaming) return;
+    setRenameBusy(true);
+    setRenameError('');
+    try {
+      const res = await gfsCodesApi.rename(renaming.id, newCode.trim());
+      const moved = res.data.data.billItemsMoved;
+      toast.success(res.data.message, moved ? `${moved} item(s) of bills not yet sent to GePG now use it` : undefined);
+      setRenaming(null);
+      load();
+    } catch (err: any) {
+      setRenameError(err?.response?.data?.message ?? 'Could not rename it');
+    } finally {
+      setRenameBusy(false);
     }
   };
 
@@ -179,6 +206,7 @@ export default function GfsCodesPage() {
                   <td className="px-3 py-2 whitespace-nowrap">
                     <RowActions
                       actions={[
+                        { label: 'Rename', onClick: () => openRename(record) },
                         { label: record.status === 'ACTIVE' ? 'Disable' : 'Enable', onClick: () => handleToggle(record) },
                         { label: 'Delete', onClick: () => handleDelete(record), danger: true },
                       ]}
@@ -198,12 +226,12 @@ export default function GfsCodesPage() {
       >
         <h4 className="text-title-sm mb-1 font-semibold text-gray-800 dark:text-white/90">Add GFS code</h4>
         <p className="mb-7 text-sm leading-6 text-gray-500 dark:text-gray-400">
-          The code itself can't be edited after creation - delete and re-add if it was entered wrong.
+          GFS codes are digits only, as GePG issues them (for example 140101). If a number was entered wrong, use Rename on its row.
         </p>
         <div className="space-y-4">
           <div>
             <Label>GFS Code</Label>
-            <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="e.g. 140206" />
+            <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 140101" />
           </div>
           <div>
             <Label>Description</Label>
@@ -236,6 +264,33 @@ export default function GfsCodesPage() {
             {submitting ? 'Adding…' : 'Add GFS Code'}
           </Button>
         </div>
+      </Modal>
+
+      <Modal
+        isOpen={!!renaming}
+        onClose={() => setRenaming(null)}
+        className="relative w-full max-w-[480px] rounded-3xl bg-white p-6 sm:m-0 lg:p-8 dark:bg-gray-900"
+      >
+        {renaming && (
+          <>
+            <h4 className="text-title-sm mb-1 font-semibold text-gray-800 dark:text-white/90">Rename GFS code {renaming.code}</h4>
+            <p className="mb-6 text-sm leading-6 text-gray-500 dark:text-gray-400">
+              Gives it the number GePG uses. Its description and billing system stay the same. Bills that have no control number yet switch to the new number,
+              so a retry sends it; bills GePG already accepted keep the number they were sent with.
+            </p>
+            <Label>New code</Label>
+            <Input value={newCode} onChange={(e) => setNewCode(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 140101" />
+            {renameError && <p className="mt-2 text-sm text-error-600 dark:text-error-500">{renameError}</p>}
+            <div className="mt-6 flex w-full flex-col items-center justify-between gap-3 sm:flex-row">
+              <Button type="button" variant="outline" className="w-full" onClick={() => setRenaming(null)}>
+                Cancel
+              </Button>
+              <Button type="button" className="w-full" onClick={handleRename} disabled={!newCode || renameBusy}>
+                {renameBusy ? 'Renaming…' : 'Rename'}
+              </Button>
+            </div>
+          </>
+        )}
       </Modal>
     </div>
   );
