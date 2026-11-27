@@ -102,7 +102,9 @@ class DigitalSignature {
   createSignedEnvelope(message, certPath, password) {
     try {
       const signature = this.signMessage(message, certPath, password);
-      return `<Gepg>\n${message}\n<signature>${signature}</signature>\n</Gepg>`;
+      // No whitespace around the signed part: GePG's own messages are <Gepg><billSubRes>…</billSubRes><signature>,
+      // and if it checks the text between <Gepg> and <signature> as it is, a line break there breaks the signature (7303)
+      return `<Gepg>${message}<signature>${signature}</signature></Gepg>`;
     } catch (error) {
       throw new Error(`Failed to create signed envelope: ${error.message}`);
     }

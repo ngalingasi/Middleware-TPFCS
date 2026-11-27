@@ -62,9 +62,8 @@ function readSigning(buffer, password) {
   const key = privateKeyOf(p12);
   if (!key) throw new CertificateError('There is no private key inside this file, so it cannot sign.');
   const cert = firstCertificate(p12);
-  if (cert && cert.validity.notAfter < new Date()) {
-    throw new CertificateError(`This certificate expired on ${cert.validity.notAfter.toISOString().slice(0, 10)}. GePG would reject everything signed with it.`);
-  }
+  // An expired one is accepted too: the test client key GePG hands out for UAT expired in 2019 and
+  // GePG still verifies with it. The Settings page shows it as expired, as a warning for production.
   const cn = cert && cert.subject.getField('CN');
   return {
     pem: forge.pki.privateKeyToPem(key),

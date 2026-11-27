@@ -4,3 +4,6 @@ backend/.env
 frontend/dist/*
 
 backend/logs/*
+backend/NewCerts/
+backend/*.pfx
+backend/*.p12

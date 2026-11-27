@@ -77,6 +77,9 @@ function uploadedStatus(kind, label, up) {
   if (!up.usable) return { ...base, status: 'unreadable', message: 'The uploaded file can no longer be opened (the encryption key may have changed). Upload it again.' };
   if (!up.validTo) return { ...base, status: 'ok', message: 'Private key uploaded (no expiry date inside)' };
   const status = certificateStatus(label, up.fileName, new Date(up.validTo), up.subject);
+  if (kind === 'signing' && status.status === 'expired') {
+    status.message = `Expired on ${new Date(up.validTo).toISOString().slice(0, 10)}. Fine for GePG's UAT test key; production needs a current certificate.`;
+  }
   if (kind === 'gepg-public' && status.status === 'expired') {
     status.message = `Expired on ${new Date(up.validTo).toISOString().slice(0, 10)}. Messages can still be checked with it (fine for testing); ask GePG for a current one before going live.`;
   }
