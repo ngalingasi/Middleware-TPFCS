@@ -16,8 +16,8 @@ const money = (value) => {
 };
 
 // GePG: every tag in the document's sample must be sent, in the same order; only values may be
-// empty. An empty value must be written <Tag/>, not <Tag></Tag>: GePG checks our signature against
-// its own re-written copy of the XML, which uses <Tag/>, so <Tag></Tag> fails with 7303.
+// empty (an empty value is written <Tag/>). GePG checks the data before the signature, so a
+// 7303 only shows up once the data is right.
 
 class XMLBuilder {
   constructor() {

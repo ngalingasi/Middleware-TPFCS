@@ -47,9 +47,13 @@ app.use(helmet());
 app.use(cors());
 app.use(morgan('dev'));
 
-app.use('/api/bills/webhook', express.text({ type: '*/xml' }));
-app.use('/api/payments/webhook', express.text({ type: '*/xml' }));
-app.use('/api/reconciliation/webhook', express.text({ type: '*/xml' }));
+// GePG's callbacks are always XML, but the Content-Type it (or a test tool) sends is not always
+// application/xml; text/plain or none at all left the body unread and the signature check failed (7303).
+// So these three addresses read the body as text whatever the header says.
+const gepgCallbackBody = express.text({ type: () => true, limit: '5mb' });
+app.use('/api/bills/webhook', gepgCallbackBody);
+app.use('/api/payments/webhook', gepgCallbackBody);
+app.use('/api/reconciliation/webhook', gepgCallbackBody);
 
 // Body parser middleware (for all other, JSON, routes). The text as received is kept for the message log.
 app.use(express.json({ verify: (req, res, buf) => { req.rawBody = buf.toString('utf8'); } }));

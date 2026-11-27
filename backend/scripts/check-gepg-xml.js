@@ -52,13 +52,12 @@ for (const [name, expected] of Object.entries(EXPECTED)) {
     console.log(`      missing: ${expected.filter((t) => !actual.includes(t)).join(', ') || '-'}; extra: ${actual.filter((t) => !expected.includes(t)).join(', ') || '-'}`);
   }
 }
-// an empty value is written <Tag/>: GePG verifies the signature on its own re-written copy of
-// the XML, which uses that form, and answered 7303 (invalid signature) to <CustTin></CustTin>
+// empty values are written one way only, <Tag/>, the form of every request GePG has accepted the layout of
 if (/<([A-Za-z][A-Za-z0-9]*)><\/\1>/.test(Object.values(BUILT).join(''))) {
   failed += 1;
-  console.log('FAIL  an empty value is written <Tag></Tag>; it must be <Tag/> or GePG rejects the signature (7303)');
+  console.log('FAIL  an empty value is written <Tag></Tag>; write it <Tag/> like the rest');
 } else {
-  console.log('ok    empty values written <Tag/> (the form GePG re-writes before checking the signature)');
+  console.log('ok    empty values written <Tag/>');
 }
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll GePG request layouts match the v5 document');
 process.exit(failed ? 1 : 0);
