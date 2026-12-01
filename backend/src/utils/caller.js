@@ -5,9 +5,36 @@
 
 const Bill = require('../models/Bill');
 const customerAccount = require('./customerAccount');
+const BillingSystem = require('../models/BillingSystem');
+const timezone = require('./timezone');
 
 // GePG's BillId is String(100); the system code and a dash are added in front of the caller's own reference
 const MAX_REF_LENGTH = 87;
+
+// Who a new bill is for and who created it. A billing system's own call: { system, origin: 'api' }.
+// Staff on the dashboard: { system: null, origin: 'dashboard' }, or, when they pick a billing system
+// (it was unreachable and they need the control number), { system, origin: 'dashboard' }.
+async function ownerOf(req) {
+  if (req.billingSystem) return { system: req.billingSystem, origin: 'api' };
+  const id = req.body && req.body.billingSystemId;
+  if (id === undefined || id === null || id === '') return { system: null, origin: 'dashboard' };
+  const system = await BillingSystem.findById(Number(id));
+  if (!system || system.status !== 'ACTIVE') {
+    return { error: { code: '7242', message: 'The chosen billing system does not exist or is not active' } };
+  }
+  return { system, origin: 'dashboard' };
+}
+
+// the same answer, from what the owner middleware already worked out
+function ownerFrom(req) {
+  return req.owner || { system: req.billingSystem || null, origin: req.billingSystem ? 'api' : 'dashboard' };
+}
+
+// MAN-20261201-0042: a reference staff can give a bill before they know the billing system's own invoice number
+function manualRef(date = new Date()) {
+  const day = timezone.today(date).replace(/-/g, '');
+  return `MAN-${day}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
+}
 
 // null when the caller is a dashboard user rather than a billing system
 function systemOf(req) {
@@ -19,7 +46,7 @@ function systemOf(req) {
  * "<CODE>-<reference>" at GePG, so two systems can use the same reference.
  * Returns { bill } or { error: { code, message } }.
  */
-function prepare(system, body, actor) {
+function prepare(system, body, actor, origin = system ? 'api' : 'dashboard') {
   const ref = String(body.billId === undefined || body.billId === null ? '' : body.billId).trim();
 
   if (body.custAccnt !== undefined && body.custAccnt !== null && String(body.custAccnt).trim().length > customerAccount.MAX_LENGTH) {
@@ -60,7 +87,7 @@ function prepare(system, body, actor) {
   const custTin = String(body.custTin || '').trim() || (custIdTyp === '4' ? String(body.payerId || '').trim() : '');
 
   if (!system) {
-    return { bill: { ...body, billId: ref, custAccnt, custIdTyp, custTin, billPayOption, minPayAmt, generatedBy: actor } };
+    return { bill: { ...body, billId: ref, custAccnt, custIdTyp, custTin, billPayOption, minPayAmt, origin, generatedBy: actor } };
   }
   if (!ref) {
     return { error: { code: '7227', message: 'Bill ID is required' } };
@@ -79,6 +106,7 @@ function prepare(system, body, actor) {
       custTin,
       billPayOption,
       minPayAmt,
+      origin,
       billingSystemId: system.id,
       generatedBy: actor
     }
@@ -96,4 +124,4 @@ function isDuplicate(error) {
   return error && error.code === 'ER_DUP_ENTRY';
 }
 
-module.exports = { MAX_REF_LENGTH, systemOf, prepare, resolveBill, isDuplicate };
+module.exports = { MAX_REF_LENGTH, systemOf, ownerOf, ownerFrom, manualRef, prepare, resolveBill, isDuplicate };

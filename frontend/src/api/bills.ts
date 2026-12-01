@@ -4,12 +4,13 @@
 // └──────────────────────────────────────────────────────────────────────────┘
 
 import gepgClient from './gepgClient';
-import type { Bill, CreateBillPayload, GepgApiResponse, GepgPaginatedResponse, PrintBillDocument } from '../types/gepg';
+import type { Bill, BillingSystemOption, CreateBillPayload, GepgApiResponse, GepgPaginatedResponse, PrintBillDocument } from '../types/gepg';
 
 export interface BillListParams {
   page?: number;
   limit?: number;
   status?: string;
+  origin?: string;
   controlNumber?: string;
   startDate?: string;
   endDate?: string;
@@ -18,6 +19,13 @@ export interface BillListParams {
 export const billsApi = {
   list: (params?: BillListParams) =>
     gepgClient.get<GepgPaginatedResponse<Bill>>('/bills', { params }),
+
+  // the billing systems a bill can be created for
+  systems: () => gepgClient.get<GepgApiResponse<BillingSystemOption[]>>('/bills/systems'),
+
+  // staff give a bill created for a billing system that system's real invoice number
+  setInvoiceNumber: (billId: string, externalRef: string) =>
+    gepgClient.post<GepgApiResponse<{ billId: string; gepgBillId: string }>>(`/bills/${billId}/reference`, { externalRef }),
 
   get: (billId: string) =>
     gepgClient.get<GepgApiResponse<Bill>>(`/bills/${billId}`),

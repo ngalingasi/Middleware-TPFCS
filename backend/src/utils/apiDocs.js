@@ -22,12 +22,13 @@ const DEFAULT_CODE = 'ICDV';
 const DEFAULT_CALLBACK = 'https://billing.example.com/gepg/events';
 
 const EVENT_INFO = {
-  'bill.approved': 'GePG accepted the bill. It now has a control number the payer can use.',
+  'bill.approved': 'GePG accepted the bill. It now has a control number the payer can use. bill.origin says who created the bill: "api" (you sent it) or "dashboard" (staff created it on the bridge for you, for example while your system was unreachable). For a dashboard bill, bill.details also carries the amount, payer and items, so you can record a bill you never sent; you can also read it with GET /api/v1/bills/{billId}.',
   'bill.rejected': 'GePG refused the bill. reason.code and reason.description say why.',
   'payment.received': 'A payment arrived. It is also sent for a payment recovered by reconciliation (source is "reconciliation"). A bill paid in parts gives one of these per payment.',
   'bill.paid': 'The payments now cover the billed amount. Sent once, right after the payment.received that settled it.',
   'bill.cancelled': 'The bill was cancelled.',
   'bill.expired': 'An approved bill passed its expiry date without being fully paid. totals shows what is still due.',
+  'bill.reference_changed': 'Staff gave a bill they created for you its real invoice number (it had a generated MAN-... reference). bill.billId is the new reference and previousBillId the old one; gepgBillId never changes, so you can always match on it.',
   'system.test': 'Sent by the Test button on the Billing Systems page. Not part of the events feed.'
 };
 
@@ -169,7 +170,7 @@ function buildDocs({ baseUrl = 'https://bridge.example.com', system = null } = {
   ];
 
   const billRow = {
-    id: 1, bill_id: gepgId('INV-1001'), external_ref: 'INV-1001', billing_system_code: code,
+    id: 1, bill_id: gepgId('INV-1001'), external_ref: 'INV-1001', origin: 'api', billing_system_code: code,
     payer_id: 'P1001', payer_name: 'Vidah Mwakyusa', payer_cell_num: '255786030028', bill_description: 'Sale of tender document',
     bill_amount: '500000.00', currency: 'TZS', bill_pay_option: 2, bill_expiry_date: '2027-12-17T09:00:00.000Z',
     payment_control_number: '991330026625', status: 'APPROVED', transaction_status: 'GS', transaction_status_code: '7101',
@@ -227,17 +228,21 @@ function buildDocs({ baseUrl = 'https://bridge.example.com', system = null } = {
         {
           id: 'createBill', method: 'POST', path: '/api/v1/bills', title: 'Create a bill and send it to GePG',
           summary: 'Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.',
-          notes: ['A 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.'],
+          notes: [
+            'A 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.',
+            'Sending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.'
+          ],
           body: { description: 'JSON body.', fields: billFields, example: billBody },
           responses: [
-            { status: 201, title: 'Created and received by GePG', body: { success: true, message: 'Bill created and submitted successfully', ack, data: gepgAck, bill: { billId: 'INV-1001', gepgBillId: gepgId('INV-1001') } } },
+            { status: 201, title: 'Created and received by GePG', body: { success: true, message: 'Bill created and submitted successfully', ack, data: gepgAck, bill: { billId: 'INV-1001', gepgBillId: gepgId('INV-1001'), origin: 'api' } } },
+            { status: 200, title: 'The bill already exists', body: { success: true, existing: true, message: 'This bill already exists, so it was not created again', bill: { billId: 'INV-1001', gepgBillId: gepgId('INV-1001'), controlNumber: '991330026625', status: 'APPROVED', origin: 'dashboard' } } },
             validationError,
             err(400, 'A GFS code is not linked to your billing system', {
               success: false, code: '7223',
               message: `GFS code(s) not linked to billing system ${code}: 140206. Ask an admin to link them.`,
               errors: [{ type: 'field', value: [{ billItemRef: 'TND-77', billItemAmount: 500000, billItemEquivAmount: 500000, gfsCode: '140206' }], msg: `GFS code(s) not linked to billing system ${code}: 140206. Ask an admin to link them.`, path: 'items', location: 'body' }]
             }),
-            err(409, 'You already used this billId', { success: false, code: '7226', message: 'A bill with this billId already exists' }),
+            err(409, 'You already used this billId for a different bill', { success: false, code: '7226', message: 'A bill with this billId already exists' }),
             refused('bill'), e401, e403
           ]
         },

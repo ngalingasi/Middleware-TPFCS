@@ -41,12 +41,14 @@ export default function BillDetailPage() {
   const cancelModal = useModal();
   const extendModal = useModal();
   const reuseModal = useModal();
+  const invoiceModal = useModal();
   const describeCode = useGepgCodes();
 
   const [bill, setBill] = useState<Bill | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+  const [invoiceNo, setInvoiceNo] = useState('');
 
   // Extend expiry
   const [newExpiry, setNewExpiry] = useState('');
@@ -178,6 +180,28 @@ export default function BillDetailPage() {
   if (loading) return <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   if (!bill) return <p className="text-sm text-error-500">Bill not found</p>;
 
+  // a bill staff made for a billing system keeps a generated MAN-... reference until its real invoice number is entered here
+  const canSetInvoice = bill.origin === 'dashboard' && !!bill.billing_system_code;
+
+  const openInvoice = () => {
+    setInvoiceNo(bill.external_ref ?? '');
+    invoiceModal.openModal();
+  };
+
+  const handleSaveInvoice = async () => {
+    setSubmitting(true);
+    try {
+      await billsApi.setInvoiceNumber(bill.bill_id, invoiceNo.trim());
+      toast.success('Invoice number saved', `${bill.billing_system_code} is told through its events.`);
+      invoiceModal.closeModal();
+      load();
+    } catch (err) {
+      toast.error('Could not save the invoice number', gepgErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const canSubmit = bill.status === 'PENDING' && !bill.payment_control_number;
   const canCancel = bill.status === 'PENDING' || bill.status === 'APPROVED';
   // Extending needs a live control number; reuse is for ones that are finished with.
@@ -191,10 +215,18 @@ export default function BillDetailPage() {
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Badge color={STATUS_COLOR[bill.status]}>{bill.status}</Badge>
+        <Badge color={bill.origin === 'dashboard' ? 'warning' : 'light'} size="sm">
+          {bill.origin === 'dashboard' ? 'Created on dashboard' : 'From billing system'}
+        </Badge>
         {bill.billing_system_code && (
           <span className="text-sm text-gray-500 dark:text-gray-400">
             System <span className="font-medium text-gray-800 dark:text-white/90">{bill.billing_system_code}</span>
             {bill.external_ref ? ` (their ref ${bill.external_ref})` : ''}
+          </span>
+        )}
+        {bill.origin === 'dashboard' && bill.generated_by && (
+          <span className="text-sm text-gray-500 dark:text-gray-400">
+            by <span className="font-medium text-gray-800 dark:text-white/90">{bill.generated_by}</span>
           </span>
         )}
         {bill.payment_control_number && (
@@ -217,6 +249,11 @@ export default function BillDetailPage() {
                 Transfer Bill
               </Button>
             </>
+          )}
+          {canSetInvoice && (
+            <Button size="sm" variant="outline" onClick={openInvoice} disabled={submitting}>
+              {/^MAN-/.test(bill.external_ref ?? '') ? 'Set invoice number' : 'Change invoice number'}
+            </Button>
           )}
           {canExtend && (
             <Button size="sm" variant="outline" onClick={openExtend} disabled={submitting}>
@@ -447,6 +484,29 @@ export default function BillDetailPage() {
           </Button>
           <Button onClick={handleExtend} disabled={submitting || !newExpiry || !extendReason.trim()}>
             Submit Change
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={invoiceModal.isOpen}
+        onClose={invoiceModal.closeModal}
+        className="relative w-full max-w-lg rounded-3xl bg-white p-6 dark:bg-gray-900"
+      >
+        <h4 className="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">{bill.billing_system_code} invoice number</h4>
+        <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
+          You created this bill for {bill.billing_system_code}. Enter the invoice number {bill.billing_system_code} uses for it. It is told about the change,
+          and when it sends that invoice it gets this bill back, with its control number, instead of an error. GePG's own bill id
+          ({bill.bill_id}) does not change.
+        </p>
+        <Label>Invoice number *</Label>
+        <Input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} placeholder="As it appears in the billing system" />
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="outline" onClick={invoiceModal.closeModal}>
+            Close
+          </Button>
+          <Button onClick={handleSaveInvoice} disabled={submitting || !invoiceNo.trim() || invoiceNo.trim() === bill.external_ref}>
+            Save
           </Button>
         </div>
       </Modal>

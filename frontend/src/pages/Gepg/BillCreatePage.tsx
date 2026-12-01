@@ -19,6 +19,7 @@ import type { CreateBillPayload, GfsCodeRecord } from '../../types/gepg';
 import { toast } from '../../components/tpfcs/Toast';
 import { gepgErrorMessage } from '../../utils/gepgError';
 import { PAY_OPTIONS, USES_MIN_PAY } from '../../utils/payOption';
+import type { BillingSystemOption } from '../../types/gepg';
 
 interface ItemRow {
   uid: number; // stable identity for React's key - array index isn't
@@ -54,11 +55,18 @@ function newBillId() {
   return `BILL-${date}-${random}`;
 }
 
+// MAN-20261201-0042: the reference of a bill made on the dashboard for a billing system, until its real invoice number is known
+function newManualRef() {
+  const d = new Date();
+  const date = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  return `MAN-${date}-${String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0')}`;
+}
+
 // what the bridge generates when Customer account is left empty (backend utils/customerAccount.js);
 // a very long payer ID becomes a short code there, so the preview only says "generated"
-const generatedAccount = (payerId: string) => {
+const generatedAccount = (payerId: string, prefix = 'TPF') => {
   const payer = payerId.toUpperCase().replace(/[^A-Z0-9]+/g, '');
-  const account = `TPF-${payer}`;
+  const account = `${prefix}-${payer}`;
   return payer && account.length <= 30 ? account : '';
 };
 
@@ -72,6 +80,11 @@ export default function BillCreatePage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [billId, setBillId] = useState(newBillId);
+  // the billing system the bill is for ('' = a plain dashboard bill)
+  const [systems, setSystems] = useState<BillingSystemOption[]>([]);
+  const [systemId, setSystemId] = useState('');
+  const system = systems.find((x) => String(x.id) === systemId);
+  const freshId = (forSystem: boolean) => (forSystem ? newManualRef() : newBillId());
   const [custIdTyp, setCustIdTyp] = useState('5');
   const [payerId, setPayerId] = useState('');
   const [custAccnt, setCustAccnt] = useState('');
@@ -104,12 +117,31 @@ export default function BillCreatePage() {
   const [loadingGfsCodes, setLoadingGfsCodes] = useState(true);
 
   useEffect(() => {
+    billsApi
+      .systems()
+      .then((res) => setSystems(res.data.data))
+      .catch(() => setSystems([]));
+  }, []);
+
+  // a billing system's bill may only use the codes linked to that system
+  useEffect(() => {
+    setLoadingGfsCodes(true);
     gfsCodesApi
-      .listActive()
-      .then((res) => setGfsCodes(res.data.data))
+      .listActive(systemId ? Number(systemId) : undefined)
+      .then((res) => {
+        setGfsCodes(res.data.data);
+        const allowed = new Set(res.data.data.map((g) => g.code));
+        setItems((prev) => prev.map((it) => (it.gfsCode && !allowed.has(it.gfsCode) ? { ...it, gfsCode: '' } : it)));
+      })
       .catch(() => toast.error('Failed to load GFS codes', 'Bill items cannot be created until this list loads - try refreshing.'))
       .finally(() => setLoadingGfsCodes(false));
-  }, []);
+  }, [systemId]);
+
+  const chooseSystem = (value: string) => {
+    setSystemId(value);
+    // a generated Bill ID follows the choice (BILL-... for the dashboard, MAN-... for a billing system); a typed one stays
+    if (/^(BILL|MAN)-/.test(billId)) setBillId(freshId(!!value));
+  };
 
   const gfsCodeOptions = gfsCodes.map((g) => ({
     value: g.code,
@@ -152,6 +184,7 @@ export default function BillCreatePage() {
 
     const payload: CreateBillPayload = {
       billId,
+      billingSystemId: systemId ? Number(systemId) : undefined,
       billAmount: totalAmount,
       billEquivAmount: totalAmount,
       billExpiryDate,
@@ -175,14 +208,16 @@ export default function BillCreatePage() {
 
     setSubmitting(true);
     try {
+      // the bill's page is found by the id GePG knows it by (CSMIS-<reference> when it is for a billing system)
+      let created: { bill?: { gepgBillId?: string } };
       if (submitImmediately) {
-        await billsApi.createAndSubmit(payload);
+        created = (await billsApi.createAndSubmit(payload)).data as typeof created;
         toast.success('Bill created and submitted to GePG');
       } else {
-        await billsApi.create(payload);
+        created = (await billsApi.create(payload)).data as typeof created;
         toast.success('Bill created', 'Submit it to GePG when ready.');
       }
-      navigate(`/bills/${billId}`);
+      navigate(`/bills/${created.bill?.gepgBillId ?? (system ? `${system.code}-${billId}` : billId)}`);
     } catch (err: any) {
       toast.error('Failed to create bill', gepgErrorMessage(err));
     } finally {
@@ -198,17 +233,37 @@ export default function BillCreatePage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <ComponentCard title="Bill Details">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Label>Create this bill for</Label>
+              <select className={selectClass} value={systemId} onChange={(e) => chooseSystem(e.target.value)}>
+                <option value="">No billing system (a dashboard bill)</option>
+                {systems.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.code} - {x.name}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-400">
+                {system
+                  ? `Use this when ${system.code} cannot send the bill itself. The bill belongs to ${system.code}: only its GFS codes can be used, and ${system.code} is sent the control number and every payment, like a bill it sent itself.`
+                  : 'Pick a billing system only when it is unreachable and you need the control number now.'}
+              </p>
+            </div>
             <div>
-              <Label>Bill ID *</Label>
+              <Label>{system ? 'Invoice reference *' : 'Bill ID *'}</Label>
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <Input value={billId} onChange={(e) => setBillId(e.target.value)} placeholder="e.g. BILL-0001" />
+                  <Input value={billId} onChange={(e) => setBillId(e.target.value)} placeholder={system ? 'MAN-20261201-0001' : 'e.g. BILL-0001'} />
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={() => setBillId(newBillId())}>
+                <Button type="button" variant="outline" size="sm" onClick={() => setBillId(freshId(!!system))}>
                   New ID
                 </Button>
               </div>
-              <p className="mt-1 text-xs text-gray-400">Generated for you; change it to your own number if you have one.</p>
+              <p className="mt-1 text-xs text-gray-400">
+                {system
+                  ? `Generated. If you already know ${system.code}'s invoice number, type it here; if not, open the bill later and enter the real invoice number (GePG sees ${system.code}-${billId || '…'}).`
+                  : 'Generated for you; change it to your own number if you have one.'}
+              </p>
             </div>
             <div>
               <Label>Expiry Date *</Label>
@@ -265,11 +320,11 @@ export default function BillCreatePage() {
               <Input
                 value={custAccnt}
                 onChange={(e) => setCustAccnt(e.target.value.slice(0, 50))}
-                placeholder={generatedAccount(payerId) || 'Generated from the Payer ID'}
+                placeholder={generatedAccount(payerId, system?.code) || 'Generated from the Payer ID'}
               />
               <p className="mt-1 text-xs text-gray-400">
                 The payer's account or service number with you (customer, file or registration number). Leave it empty and the bridge uses{' '}
-                {generatedAccount(payerId) ? <span className="font-mono">{generatedAccount(payerId)}</span> : 'one made from the Payer ID'}.
+                {generatedAccount(payerId, system?.code) ? <span className="font-mono">{generatedAccount(payerId, system?.code)}</span> : 'one made from the Payer ID'}.
               </p>
             </div>
             <div>

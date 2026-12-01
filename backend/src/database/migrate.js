@@ -477,6 +477,11 @@ UPDATE payments p JOIN bills b ON b.bill_id COLLATE utf8mb4_general_ci = p.bill_
 SET p.payment_control_number = b.payment_control_number
 WHERE (p.payment_control_number IS NULL OR p.payment_control_number = '') AND b.payment_control_number IS NOT NULL;
 
+-- who created the bill: 'api' = the billing system sent it, 'dashboard' = staff created it on the bridge (possibly on behalf of a billing system)
+ALTER TABLE bills ADD COLUMN IF NOT EXISTS origin VARCHAR(10) NOT NULL DEFAULT 'api' AFTER external_ref;
+ALTER TABLE bills ADD INDEX IF NOT EXISTS idx_bills_origin (origin);
+UPDATE bills SET origin = 'dashboard' WHERE billing_system_id IS NULL AND origin = 'api';
+
 -- a reconciliation result other than 7101 (e.g. 7321 "try later") used to be stored as COMPLETED
 UPDATE reconciliation_requests SET status = 'FAILED' WHERE status = 'COMPLETED' AND status_code IS NOT NULL AND status_code <> '7101';
 `;

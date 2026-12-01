@@ -24,8 +24,8 @@ class Bill {
           reminder_flag, bill_pay_option,
           cust_tin, cust_id_typ, cust_accnt, coll_cent_code, min_pay_amt,
           exch_rate, pay_plan, pay_lim_typ, pay_lim_amt, coll_psp,
-          generated_by, billing_system_id, external_ref, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')`,
+          generated_by, billing_system_id, external_ref, origin, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')`,
         [
           billData.billId,
           billData.subSpCode,
@@ -54,7 +54,8 @@ class Bill {
           billData.collPsp || null,
           billData.generatedBy || null,
           billData.billingSystemId || null,
-          billData.externalRef || null
+          billData.externalRef || null,
+          billData.origin || 'api'
         ]
       );
 
@@ -96,6 +97,28 @@ class Bill {
     return rows.length > 0 ? rows[0] : null;
   }
 
+  // Staff replace the generated reference of a dashboard bill with the billing system's real invoice number.
+  // The GePG bill id never changes; only the id the billing system knows the bill by does.
+  async setExternalRef(billId, externalRef) {
+    const connection = await db.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [rows] = await connection.query('SELECT * FROM bills WHERE bill_id = ? FOR UPDATE', [billId]);
+      const before = rows[0];
+      await connection.query('UPDATE bills SET external_ref = ? WHERE bill_id = ?', [externalRef, billId]);
+      const [after] = await connection.query('SELECT * FROM bills WHERE bill_id = ?', [billId]);
+      await events.emit(connection, after[0], 'bill.reference_changed', { previousBillId: before.external_ref || before.bill_id });
+      await connection.commit();
+      return { success: true };
+    } catch (error) {
+      await connection.rollback();
+      if (error.code === 'ER_DUP_ENTRY') return { success: false, duplicate: true };
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+
   // fills in the customer account of an older bill saved without one, so it stays the same on every resubmission
   async setCustomerAccountIfMissing(billId, custAccnt) {
     await db.query("UPDATE bills SET cust_accnt = ? WHERE bill_id = ? AND (cust_accnt IS NULL OR cust_accnt = '')", [custAccnt, billId]);
@@ -122,6 +145,10 @@ class Bill {
     if (filters.status) {
       whereClause.push('b.status = ?');
       params.push(filters.status);
+    }
+    if (filters.origin === 'api' || filters.origin === 'dashboard') {
+      whereClause.push('b.origin = ?');
+      params.push(filters.origin);
     }
     if (filters.paymentControlNumber) {
       whereClause.push('b.payment_control_number = ?');

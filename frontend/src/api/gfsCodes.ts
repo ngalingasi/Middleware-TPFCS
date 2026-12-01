@@ -7,7 +7,8 @@ import gepgClient from './gepgClient';
 import type { GepgApiResponse, GepgPaginatedResponse, GfsCodeRecord, GfsCodeStatus } from '../types/gepg';
 
 export const gfsCodesApi = {
-  listActive: () => gepgClient.get<GepgApiResponse<GfsCodeRecord[]>>('/gfs-codes'),
+  // systemId: only the codes linked to that billing system
+  listActive: (systemId?: number) => gepgClient.get<GepgApiResponse<GfsCodeRecord[]>>('/gfs-codes', { params: systemId ? { systemId } : undefined }),
 
   listAdmin: (page = 1, limit = 20, status?: GfsCodeStatus) =>
     gepgClient.get<GepgPaginatedResponse<GfsCodeRecord>>('/gfs-codes/admin', {

@@ -8,7 +8,7 @@ const axios = require('axios');
 const db = require('../config/database');
 const BillingSystem = require('../models/BillingSystem');
 const { EVENT_TYPES, BACKOFF_SECONDS, TIMEOUT_MS, sign } = require('../utils/webhookConfig');
-const { envelope, billBlock, paymentBlock } = require('../utils/eventPayloads');
+const { envelope, billBlock, detailsBlock, paymentBlock } = require('../utils/eventPayloads');
 
 const LEASE_SECONDS = 120;
 const WORKER_INTERVAL_MS = 5000;
@@ -36,7 +36,13 @@ async function emit(exec, bill, type, extra = {}) {
   if (!bill.billing_system_id) return null;
   const system = await BillingSystem.findById(bill.billing_system_id);
   if (!system) return null;
-  return emitRaw(exec, system, type, bill.bill_id, { bill: billBlock(bill), ...extra });
+  const block = billBlock(bill);
+  if (block.origin === 'dashboard') {
+    // the system never saw this bill: send what it needs to record it (it can also GET /api/v1/bills/{billId})
+    const [items] = await exec.query('SELECT bill_item_ref, gfs_code, bill_item_amount FROM bill_items WHERE bill_id = ? ORDER BY id', [bill.bill_id]);
+    block.details = detailsBlock(bill, items);
+  }
+  return emitRaw(exec, system, type, bill.bill_id, { bill: block, ...extra });
 }
 
 async function post(row, url, secret, attempt) {

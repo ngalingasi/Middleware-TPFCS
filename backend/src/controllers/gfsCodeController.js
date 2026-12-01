@@ -13,8 +13,10 @@ const caller = require('../utils/caller');
 async function getActiveGfsCodes(req, res) {
   try {
     // a billing system sees only the codes linked to it; dashboard users see all of them
+    // dashboard users may ask for the codes of one billing system (the bill form does, once a system is picked)
     const system = caller.systemOf(req);
-    const codes = await GfsCode.findAllActive(system ? system.id : undefined);
+    const wanted = !system && Number(req.query.systemId) > 0 ? Number(req.query.systemId) : undefined;
+    const codes = await GfsCode.findAllActive(system ? system.id : wanted);
     res.json({ success: true, data: codes });
   } catch (error) {
     console.error('Get active GFS codes error:', error);

@@ -5,6 +5,7 @@
 
 const { body } = require('express-validator');
 const GfsCode = require('../models/GfsCode');
+const caller = require('../utils/caller');
 
 // what is wrong with the codes a billing system used, or null when all are its own
 function gfsProblem(system, result) {
@@ -30,9 +31,10 @@ const billValidation = [
     const submitted = [...new Set(items.map(i => i && i.gfsCode).filter(Boolean))];
     if (submitted.length === 0) return true;
 
-    const system = req.billingSystem;
+    // the billing system the bill is for: the caller itself, or the one staff picked on the dashboard
+    const system = caller.ownerFrom(req).system;
 
-    // dashboard users may use any active code
+    // a dashboard bill with no billing system may use any active code
     if (!system) {
       const valid = await GfsCode.findActiveCodesIn(submitted);
       const invalid = submitted.filter(c => !valid.includes(c));
@@ -47,9 +49,21 @@ const billValidation = [
   })
 ];
 
+// works out who a new bill is for before the rules run; staff may pick a billing system
+async function resolveOwner(req, res, next) {
+  try {
+    const owner = await caller.ownerOf(req);
+    if (owner.error) return res.status(400).json({ success: false, code: owner.error.code, message: owner.error.message });
+    req.owner = owner;
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
 const reuseValidation = [
   body('paymentControlNumber').notEmpty().withMessage('paymentControlNumber is required for reuse'),
   body('reuseReason').trim().notEmpty().withMessage('reuseReason is required for reuse')
 ];
 
-module.exports = { billValidation, reuseValidation, gfsProblem };
+module.exports = { billValidation, reuseValidation, gfsProblem, resolveOwner };

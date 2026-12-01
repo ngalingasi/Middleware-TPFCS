@@ -20,8 +20,36 @@ const BillingSystem = require('../models/BillingSystem');
 
 // the caller's own id and the id GePG knows the bill by
 function billRef(bill) {
-  return { billId: bill.externalRef || bill.billId, gepgBillId: bill.billId };
+  return { billId: bill.externalRef || bill.billId, gepgBillId: bill.billId, origin: bill.origin };
 }
+
+// A billing system asking again for a bill that already exists (staff made it while the system was down, or a plain retry)
+// gets that bill back, with its control number once it has one. Only when the amount and payer are the same.
+async function matchingBill(owner, prepared) {
+  if (owner.origin !== 'api') return null;
+  const found = await Bill.findForSystem(owner.system.id, prepared.bill.externalRef);
+  if (!found) return null;
+  const same = Number(found.bill_amount) === Number(prepared.bill.billAmount) && String(found.payer_id) === String(prepared.bill.payerId);
+  return same ? found : 'conflict';
+}
+
+function existingBillBody(row) {
+  return {
+    success: true,
+    existing: true,
+    message: 'This bill already exists, so it was not created again',
+    bill: {
+      billId: row.external_ref || row.bill_id,
+      gepgBillId: row.bill_id,
+      controlNumber: row.payment_control_number || null,
+      status: row.status,
+      origin: row.origin
+    }
+  };
+}
+
+// a saved bill that never reached GePG can still be sent
+const neverSent = (row) => row.status === 'PENDING' && !row.payment_control_number && !row.transaction_status_code;
 
 // 7223 when it is a GFS code that is wrong, otherwise 7242 (invalid request data)
 function invalidRequest(res, errors) {
@@ -62,8 +90,13 @@ async function createBill(req, res) {
       return invalidRequest(res, errors);
     }
 
-    const prepared = caller.prepare(caller.systemOf(req), req.body, actorName(req));
+    const owner = caller.ownerFrom(req);
+    const prepared = caller.prepare(owner.system, req.body, actorName(req), owner.origin);
     if (prepared.error) return invalidBill(res, prepared.error);
+
+    const match = await matchingBill(owner, prepared);
+    if (match === 'conflict') return duplicateResponse(res);
+    if (match) return res.status(200).json(existingBillBody(match));
 
     const result = await Bill.create(prepared.bill, req.body.items || []);
     res.status(201).json({ success: true, message: 'Bill created successfully', data: result, bill: billRef(prepared.bill) });
@@ -208,11 +241,20 @@ async function createAndSubmit(req, res) {
       return invalidRequest(res, errors);
     }
 
-    const prepared = caller.prepare(caller.systemOf(req), req.body, actorName(req));
+    const owner = caller.ownerFrom(req);
+    const prepared = caller.prepare(owner.system, req.body, actorName(req), owner.origin);
     if (prepared.error) return invalidBill(res, prepared.error);
-    const gepgBillId = prepared.bill.billId;
+    let gepgBillId = prepared.bill.billId;
 
-    await Bill.create(prepared.bill, req.body.items || []);
+    const match = await matchingBill(owner, prepared);
+    if (match === 'conflict') return duplicateResponse(res);
+    if (match && !neverSent(match)) return res.status(200).json(existingBillBody(match));
+
+    if (match) {
+      gepgBillId = match.bill_id; // saved earlier but never sent: send that one
+    } else {
+      await Bill.create(prepared.bill, req.body.items || []);
+    }
 
     const billData = await loadBillDataForSubmission(gepgBillId, actorName(req));
     const response = await gepgClient.submitBill(billData);
@@ -294,11 +336,20 @@ async function reuseBill(req, res) {
       });
     }
 
-    const prepared = caller.prepare(caller.systemOf(req), req.body, actorName(req));
+    const owner = caller.ownerFrom(req);
+    const prepared = caller.prepare(owner.system, req.body, actorName(req), owner.origin);
     if (prepared.error) return invalidBill(res, prepared.error);
-    const gepgBillId = prepared.bill.billId;
+    let gepgBillId = prepared.bill.billId;
 
-    await Bill.create(prepared.bill, req.body.items || []);
+    const match = await matchingBill(owner, prepared);
+    if (match === 'conflict') return duplicateResponse(res);
+    if (match && !neverSent(match)) return res.status(200).json(existingBillBody(match));
+
+    if (match) {
+      gepgBillId = match.bill_id; // saved earlier but never sent: send that one
+    } else {
+      await Bill.create(prepared.bill, req.body.items || []);
+    }
 
     const billData = await loadBillDataForSubmission(gepgBillId, actorName(req));
     billData.paymentControlNumber = String(paymentControlNumber);
@@ -486,6 +537,7 @@ async function getBills(req, res) {
     const result = await Bill.findAll(page, limit, {
       billingSystemId: system ? system.id : req.query.systemId,
       status: req.query.status,
+      origin: req.query.origin,
       paymentControlNumber: req.query.controlNumber,
       startDate: req.query.startDate,
       endDate: req.query.endDate
@@ -494,6 +546,53 @@ async function getBills(req, res) {
     res.json({ success: true, data: result.data, pagination: result.pagination });
   } catch (error) {
     console.error('Get bills error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+// the billing systems staff can pick when creating a bill on the dashboard
+async function getSystemsForNewBill(req, res) {
+  try {
+    const systems = await BillingSystem.findAll();
+    res.json({ success: true, data: systems.filter((x) => x.status === 'ACTIVE').map((x) => ({ id: x.id, code: x.code, name: x.name })) });
+  } catch (error) {
+    console.error('List billing systems error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+// Staff replace the generated reference (MAN-...) of a bill they created for a billing system with that system's real invoice number
+async function setInvoiceReference(req, res) {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ success: false, code: '7242', message: errors.array()[0].msg });
+
+    const bill = await Bill.findById(req.params.billId);
+    if (!bill) return res.status(404).json({ success: false, code: '7204', message: 'Bill not found' });
+    if (bill.origin !== 'dashboard' || !bill.billing_system_id) {
+      return res.status(400).json({ success: false, code: '7242', message: 'Only a bill created on the dashboard for a billing system has an invoice number to set here' });
+    }
+
+    const ref = String(req.body.externalRef).trim();
+    if (ref.length > caller.MAX_REF_LENGTH) {
+      return res.status(400).json({ success: false, code: '7242', message: `The invoice number can be at most ${caller.MAX_REF_LENGTH} characters` });
+    }
+    if (ref === bill.external_ref) {
+      return res.json({ success: true, message: 'Invoice number unchanged', data: { billId: ref, gepgBillId: bill.bill_id } });
+    }
+
+    const clash = await Bill.findForSystem(bill.billing_system_id, ref);
+    if (clash && clash.bill_id !== bill.bill_id) {
+      return res.status(409).json({ success: false, code: '7226', message: `That billing system already has a bill with the reference ${ref} (${clash.bill_id})` });
+    }
+
+    const result = await Bill.setExternalRef(bill.bill_id, ref);
+    if (result.duplicate) {
+      return res.status(409).json({ success: false, code: '7226', message: `That billing system already has a bill with the reference ${ref}` });
+    }
+    res.json({ success: true, message: 'Invoice number saved; the billing system is told', data: { billId: ref, gepgBillId: bill.bill_id } });
+  } catch (error) {
+    console.error('Set invoice reference error:', error);
     res.status(500).json({ success: false, message: error.message });
   }
 }
@@ -619,6 +718,8 @@ module.exports = {
   changeBillExpiry: withBill(changeBillExpiry),
   bulkCreateAndSubmit,
   getBills,
+  getSystemsForNewBill,
+  setInvoiceReference,
   getBillById: withBill(getBillById),
   getBillStatus: withBill(getBillStatus),
   handleBillResponseWebhook

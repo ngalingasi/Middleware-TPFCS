@@ -9,13 +9,14 @@ const { body } = require('express-validator');
 const billController = require('../controllers/billController');
 const printController = require('../controllers/printController');
 const authenticateAny = require('../middleware/authenticateAny');
-const { billValidation, reuseValidation } = require('../middleware/billValidation');
+const { billValidation, reuseValidation, resolveOwner } = require('../middleware/billValidation');
+const { authenticate } = require('../middleware/auth');
 
-router.post('/create', authenticateAny, billValidation, billController.createBill);
+router.post('/create', authenticateAny, resolveOwner, billValidation, billController.createBill);
 
 router.post('/submit/:billId', authenticateAny, billController.submitBill);
 
-router.post('/create-and-submit', authenticateAny, billValidation, billController.createAndSubmit);
+router.post('/create-and-submit', authenticateAny, resolveOwner, billValidation, billController.createAndSubmit);
 
 router.post('/bulk', authenticateAny, billController.bulkCreateAndSubmit);
 
@@ -36,9 +37,15 @@ router.post(
   billController.cancelBill
 );
 
+// staff set the billing system's real invoice number on a bill they created for it
+router.post('/:billId/reference', authenticate, [body('externalRef').trim().notEmpty().withMessage('The invoice number is required')], billController.setInvoiceReference);
+
 router.post('/webhook/response', billController.handleBillResponseWebhook);
 
 router.get('/', authenticateAny, billController.getBills);
+
+// the billing systems staff can create a bill for (dashboard users only)
+router.get('/systems', authenticate, billController.getSystemsForNewBill);
 
 router.get('/:billId', authenticateAny, billController.getBillById);
 

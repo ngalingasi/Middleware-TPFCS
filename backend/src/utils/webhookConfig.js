@@ -5,7 +5,7 @@
 
 const crypto = require('crypto');
 
-const EVENT_TYPES = ['bill.approved', 'bill.rejected', 'payment.received', 'bill.paid', 'bill.cancelled', 'bill.expired', 'system.test'];
+const EVENT_TYPES = ['bill.approved', 'bill.rejected', 'payment.received', 'bill.paid', 'bill.cancelled', 'bill.expired', 'bill.reference_changed', 'system.test'];
 
 // seconds to wait after the 1st, 2nd, 3rd... failed attempt; the last value repeats
 const BACKOFF_SECONDS = [60, 300, 900, 3600, 10800, 21600, 43200, 86400];

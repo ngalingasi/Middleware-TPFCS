@@ -17,7 +17,22 @@ function billBlock(bill) {
     billId: bill.external_ref || bill.bill_id,
     gepgBillId: bill.bill_id,
     controlNumber: bill.payment_control_number || null,
-    status: bill.status
+    status: bill.status,
+    // 'api': the billing system sent the bill. 'dashboard': staff created it on the bridge for the system.
+    origin: bill.origin || 'api'
+  };
+}
+
+// Everything a billing system needs to record a bill it never sent: given for bills created on the dashboard
+function detailsBlock(bill, items) {
+  return {
+    amount: Number(bill.bill_amount),
+    currency: bill.currency,
+    expiresAt: bill.bill_expiry_date instanceof Date ? bill.bill_expiry_date.toISOString() : bill.bill_expiry_date,
+    description: bill.bill_description || null,
+    payer: { id: bill.payer_id, name: bill.payer_name, phone: bill.payer_cell_num || null, email: bill.payer_email || null },
+    createdBy: bill.generated_by || null,
+    items: items.map((i) => ({ ref: i.bill_item_ref, gfsCode: i.gfs_code, amount: Number(i.bill_item_amount) }))
   };
 }
 
@@ -61,10 +76,11 @@ function sampleEvent(type, { code = 'ICDV', id = 184 } = {}) {
     'bill.paid': { bill: billBlock({ ...bill, status: 'PAID' }), totals: full },
     'bill.cancelled': { bill: billBlock({ ...bill, status: 'CANCELLED' }) },
     'bill.expired': { bill: billBlock({ ...bill, status: 'EXPIRED' }), totals: part },
+    'bill.reference_changed': { bill: billBlock({ ...bill, origin: 'dashboard' }), previousBillId: 'MAN-20261116-0042' },
     'system.test': { message: 'Test event from the GePG bridge' }
   };
 
   return envelope({ id, type, created_at: '2026-11-16T09:35:12.000Z', payload: JSON.stringify(payloads[type]) });
 }
 
-module.exports = { envelope, billBlock, paymentBlock, sampleEvent };
+module.exports = { envelope, billBlock, detailsBlock, paymentBlock, sampleEvent };

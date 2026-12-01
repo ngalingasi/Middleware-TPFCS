@@ -143,6 +143,8 @@ Saves the bill and sends it to GePG. GePG answers in two steps: an immediate ack
 
 > A 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.
 
+> Sending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.
+
 Request body (JSON):
 
 | Field | Type | Required | Description |
@@ -248,7 +250,25 @@ Response 201: Created and received by GePG
   },
   "bill": {
     "billId": "INV-1001",
-    "gepgBillId": "ICDV-INV-1001"
+    "gepgBillId": "ICDV-INV-1001",
+    "origin": "api"
+  }
+}
+```
+
+Response 200: The bill already exists
+
+```json
+{
+  "success": true,
+  "existing": true,
+  "message": "This bill already exists, so it was not created again",
+  "bill": {
+    "billId": "INV-1001",
+    "gepgBillId": "ICDV-INV-1001",
+    "controlNumber": "991330026625",
+    "status": "APPROVED",
+    "origin": "dashboard"
   }
 }
 ```
@@ -298,7 +318,7 @@ Response 400: A GFS code is not linked to your billing system
 }
 ```
 
-Response 409: You already used this billId
+Response 409: You already used this billId for a different bill
 
 ```json
 {
@@ -818,6 +838,7 @@ Response 200: A page of bills (trimmed)
       "id": 1,
       "bill_id": "ICDV-INV-1001",
       "external_ref": "INV-1001",
+      "origin": "api",
       "billing_system_code": "ICDV",
       "payer_id": "P1001",
       "payer_name": "Vidah Mwakyusa",
@@ -888,6 +909,7 @@ Response 200: The bill (trimmed)
     "id": 1,
     "bill_id": "ICDV-INV-1001",
     "external_ref": "INV-1001",
+    "origin": "api",
     "billing_system_code": "ICDV",
     "payer_id": "P1001",
     "payer_name": "Vidah Mwakyusa",
@@ -1590,7 +1612,8 @@ Response 200: Events and the next cursor
           "billId": "INV-1001",
           "gepgBillId": "ICDV-INV-1001",
           "controlNumber": "991330026625",
-          "status": "APPROVED"
+          "status": "APPROVED",
+          "origin": "api"
         }
       },
       {
@@ -1601,7 +1624,8 @@ Response 200: Events and the next cursor
           "billId": "INV-1001",
           "gepgBillId": "ICDV-INV-1001",
           "controlNumber": "991330026625",
-          "status": "APPROVED"
+          "status": "APPROVED",
+          "origin": "api"
         },
         "payment": {
           "receiptNumber": "99015046706",
@@ -1652,12 +1676,13 @@ Your billing system is told what happens to its bills with these events. They ar
 
 | Event | When |
 |---|---|
-| `bill.approved` | GePG accepted the bill. It now has a control number the payer can use. |
+| `bill.approved` | GePG accepted the bill. It now has a control number the payer can use. bill.origin says who created the bill: "api" (you sent it) or "dashboard" (staff created it on the bridge for you, for example while your system was unreachable). For a dashboard bill, bill.details also carries the amount, payer and items, so you can record a bill you never sent; you can also read it with GET /api/v1/bills/{billId}. |
 | `bill.rejected` | GePG refused the bill. reason.code and reason.description say why. |
 | `payment.received` | A payment arrived. It is also sent for a payment recovered by reconciliation (source is "reconciliation"). A bill paid in parts gives one of these per payment. |
 | `bill.paid` | The payments now cover the billed amount. Sent once, right after the payment.received that settled it. |
 | `bill.cancelled` | The bill was cancelled. |
 | `bill.expired` | An approved bill passed its expiry date without being fully paid. totals shows what is still due. |
+| `bill.reference_changed` | Staff gave a bill they created for you its real invoice number (it had a generated MAN-... reference). bill.billId is the new reference and previousBillId the old one; gepgBillId never changes, so you can always match on it. |
 
 #### bill.approved
 
@@ -1670,7 +1695,8 @@ Your billing system is told what happens to its bills with these events. They ar
     "billId": "INV-1001",
     "gepgBillId": "ICDV-INV-1001",
     "controlNumber": "991330026625",
-    "status": "APPROVED"
+    "status": "APPROVED",
+    "origin": "api"
   }
 }
 ```
@@ -1686,7 +1712,8 @@ Your billing system is told what happens to its bills with these events. They ar
     "billId": "INV-1001",
     "gepgBillId": "ICDV-INV-1001",
     "controlNumber": null,
-    "status": "REJECTED"
+    "status": "REJECTED",
+    "origin": "api"
   },
   "reason": {
     "code": "7223",
@@ -1706,7 +1733,8 @@ Your billing system is told what happens to its bills with these events. They ar
     "billId": "INV-1001",
     "gepgBillId": "ICDV-INV-1001",
     "controlNumber": "991330026625",
-    "status": "APPROVED"
+    "status": "APPROVED",
+    "origin": "api"
   },
   "payment": {
     "receiptNumber": "99015046706",
@@ -1740,7 +1768,8 @@ Your billing system is told what happens to its bills with these events. They ar
     "billId": "INV-1001",
     "gepgBillId": "ICDV-INV-1001",
     "controlNumber": "991330026625",
-    "status": "PAID"
+    "status": "PAID",
+    "origin": "api"
   },
   "totals": {
     "billAmount": 500000,
@@ -1762,7 +1791,8 @@ Your billing system is told what happens to its bills with these events. They ar
     "billId": "INV-1001",
     "gepgBillId": "ICDV-INV-1001",
     "controlNumber": "991330026625",
-    "status": "CANCELLED"
+    "status": "CANCELLED",
+    "origin": "api"
   }
 }
 ```
@@ -1778,7 +1808,8 @@ Your billing system is told what happens to its bills with these events. They ar
     "billId": "INV-1001",
     "gepgBillId": "ICDV-INV-1001",
     "controlNumber": "991330026625",
-    "status": "EXPIRED"
+    "status": "EXPIRED",
+    "origin": "api"
   },
   "totals": {
     "billAmount": 500000,
@@ -1786,6 +1817,24 @@ Your billing system is told what happens to its bills with these events. They ar
     "remaining": 200000,
     "isPaid": false
   }
+}
+```
+
+#### bill.reference_changed
+
+```json
+{
+  "id": "184",
+  "type": "bill.reference_changed",
+  "createdAt": "2026-11-16T09:35:12.000Z",
+  "bill": {
+    "billId": "INV-1001",
+    "gepgBillId": "ICDV-INV-1001",
+    "controlNumber": "991330026625",
+    "status": "APPROVED",
+    "origin": "dashboard"
+  },
+  "previousBillId": "MAN-20261116-0042"
 }
 ```
 
@@ -1816,7 +1865,7 @@ Your callback URL: `https://billing.example.com/gepg/events`
 | `X-Bridge-Event-Id` | The event number. The same event can arrive more than once, so remember the ids you have handled. | `184` |
 | `X-Bridge-Delivery-Attempt` | 1 for the first try, 2 for the first retry, and so on. | `1` |
 | `X-Bridge-Timestamp` | When this attempt was signed, in unix seconds. | `1763373731` |
-| `X-Bridge-Signature` | How to check the sender: t=<timestamp>,v1=<signature>. See "Check the signature". | `t=1763373731,v1=3b1c68cb39862d432b0ce13a12a3ee7242627e6bbb23e64e09afadb77781a4b4` |
+| `X-Bridge-Signature` | How to check the sender: t=<timestamp>,v1=<signature>. See "Check the signature". | `t=1763373731,v1=3c56b3558a2ac34e9e30d0f2842bc763275c7d7d2121678c24efda36e5a14ead` |
 
 Sample request (the body is exactly what is signed):
 
@@ -1828,9 +1877,9 @@ X-Bridge-Event: payment.received
 X-Bridge-Event-Id: 184
 X-Bridge-Delivery-Attempt: 1
 X-Bridge-Timestamp: 1763373731
-X-Bridge-Signature: t=1763373731,v1=3b1c68cb39862d432b0ce13a12a3ee7242627e6bbb23e64e09afadb77781a4b4
+X-Bridge-Signature: t=1763373731,v1=3c56b3558a2ac34e9e30d0f2842bc763275c7d7d2121678c24efda36e5a14ead
 
-{"id":"184","type":"payment.received","createdAt":"2026-11-16T09:35:12.000Z","bill":{"billId":"INV-1001","gepgBillId":"ICDV-INV-1001","controlNumber":"991330026625","status":"APPROVED"},"payment":{"receiptNumber":"99015046706","transactionId":"T1001","paidAmount":300000,"currency":"TZS","channel":"MB","psp":"Example Bank","paidAt":"2026-11-16T09:35:00","payerName":null,"payerPhone":null},"totals":{"billAmount":500000,"totalPaid":300000,"remaining":200000,"isPaid":false},"source":"gepg"}
+{"id":"184","type":"payment.received","createdAt":"2026-11-16T09:35:12.000Z","bill":{"billId":"INV-1001","gepgBillId":"ICDV-INV-1001","controlNumber":"991330026625","status":"APPROVED","origin":"api"},"payment":{"receiptNumber":"99015046706","transactionId":"T1001","paidAmount":300000,"currency":"TZS","channel":"MB","psp":"Example Bank","paidAt":"2026-11-16T09:35:00","payerName":null,"payerPhone":null},"totals":{"billAmount":500000,"totalPaid":300000,"remaining":200000,"isPaid":false},"source":"gepg"}
 ```
 
 The same body, formatted:
@@ -1844,7 +1893,8 @@ The same body, formatted:
     "billId": "INV-1001",
     "gepgBillId": "ICDV-INV-1001",
     "controlNumber": "991330026625",
-    "status": "APPROVED"
+    "status": "APPROVED",
+    "origin": "api"
   },
   "payment": {
     "receiptNumber": "99015046706",
@@ -2019,13 +2069,13 @@ Check your verification code against this before connecting anything. It uses a 
 | Signing secret | `whsec_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef` |
 | Timestamp (t) | `1763373731` |
 | Signed text | the timestamp, a dot, then the body below |
-| Expected signature (v1) | `3b1c68cb39862d432b0ce13a12a3ee7242627e6bbb23e64e09afadb77781a4b4` |
-| Header | `t=1763373731,v1=3b1c68cb39862d432b0ce13a12a3ee7242627e6bbb23e64e09afadb77781a4b4` |
+| Expected signature (v1) | `3c56b3558a2ac34e9e30d0f2842bc763275c7d7d2121678c24efda36e5a14ead` |
+| Header | `t=1763373731,v1=3c56b3558a2ac34e9e30d0f2842bc763275c7d7d2121678c24efda36e5a14ead` |
 
 Body:
 
 ```json
-{"id":"184","type":"payment.received","createdAt":"2026-11-16T09:35:12.000Z","bill":{"billId":"INV-1001","gepgBillId":"ICDV-INV-1001","controlNumber":"991330026625","status":"APPROVED"},"payment":{"receiptNumber":"99015046706","transactionId":"T1001","paidAmount":300000,"currency":"TZS","channel":"MB","psp":"Example Bank","paidAt":"2026-11-16T09:35:00","payerName":null,"payerPhone":null},"totals":{"billAmount":500000,"totalPaid":300000,"remaining":200000,"isPaid":false},"source":"gepg"}
+{"id":"184","type":"payment.received","createdAt":"2026-11-16T09:35:12.000Z","bill":{"billId":"INV-1001","gepgBillId":"ICDV-INV-1001","controlNumber":"991330026625","status":"APPROVED","origin":"api"},"payment":{"receiptNumber":"99015046706","transactionId":"T1001","paidAmount":300000,"currency":"TZS","channel":"MB","psp":"Example Bank","paidAt":"2026-11-16T09:35:00","payerName":null,"payerPhone":null},"totals":{"billAmount":500000,"totalPaid":300000,"remaining":200000,"isPaid":false},"source":"gepg"}
 ```
 
 ### Retries

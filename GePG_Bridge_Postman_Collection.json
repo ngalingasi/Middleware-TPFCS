@@ -330,7 +330,7 @@
                 "bills"
               ]
             },
-            "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.",
+            "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.\n\nSending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"billId\": \"INV-{{$timestamp}}\",\n  \"billAmount\": 500000,\n  \"billEquivAmount\": 500000,\n  \"billExpiryDate\": \"2027-12-17T12:00:00\",\n  \"payerId\": \"P1001\",\n  \"payerName\": \"Vidah Mwakyusa\",\n  \"payerCellNumber\": \"255786030028\",\n  \"payerEmail\": \"vidah@example.com\",\n  \"billDescription\": \"Sale of tender document\",\n  \"currency\": \"TZS\",\n  \"billPayOption\": 2,\n  \"items\": [\n    {\n      \"billItemRef\": \"TND-77\",\n      \"billItemAmount\": 500000,\n      \"billItemEquivAmount\": 500000,\n      \"gfsCode\": \"140368\"\n    }\n  ]\n}",
@@ -375,7 +375,7 @@
                     "bills"
                   ]
                 },
-                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.",
+                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.\n\nSending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"billId\": \"INV-{{$timestamp}}\",\n  \"billAmount\": 500000,\n  \"billEquivAmount\": 500000,\n  \"billExpiryDate\": \"2027-12-17T12:00:00\",\n  \"payerId\": \"P1001\",\n  \"payerName\": \"Vidah Mwakyusa\",\n  \"payerCellNumber\": \"255786030028\",\n  \"payerEmail\": \"vidah@example.com\",\n  \"billDescription\": \"Sale of tender document\",\n  \"currency\": \"TZS\",\n  \"billPayOption\": 2,\n  \"items\": [\n    {\n      \"billItemRef\": \"TND-77\",\n      \"billItemAmount\": 500000,\n      \"billItemEquivAmount\": 500000,\n      \"gfsCode\": \"140368\"\n    }\n  ]\n}",
@@ -395,7 +395,50 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"success\": true,\n  \"message\": \"Bill created and submitted successfully\",\n  \"ack\": {\n    \"ok\": true,\n    \"code\": \"7101\",\n    \"description\": \"Successful\",\n    \"codes\": [\n      {\n        \"code\": \"7101\",\n        \"description\": \"Successful\"\n      }\n    ]\n  },\n  \"data\": {\n    \"billSubReqAck\": {\n      \"AckId\": \"GW1763373731000\",\n      \"ReqId\": \"SP0231763373731000\",\n      \"AckStsCode\": \"7101\",\n      \"AckStsDesc\": \"Successful\"\n    }\n  },\n  \"bill\": {\n    \"billId\": \"INV-1001\",\n    \"gepgBillId\": \"ICDV-INV-1001\"\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"message\": \"Bill created and submitted successfully\",\n  \"ack\": {\n    \"ok\": true,\n    \"code\": \"7101\",\n    \"description\": \"Successful\",\n    \"codes\": [\n      {\n        \"code\": \"7101\",\n        \"description\": \"Successful\"\n      }\n    ]\n  },\n  \"data\": {\n    \"billSubReqAck\": {\n      \"AckId\": \"GW1763373731000\",\n      \"ReqId\": \"SP0231763373731000\",\n      \"AckStsCode\": \"7101\",\n      \"AckStsDesc\": \"Successful\"\n    }\n  },\n  \"bill\": {\n    \"billId\": \"INV-1001\",\n    \"gepgBillId\": \"ICDV-INV-1001\",\n    \"origin\": \"api\"\n  }\n}"
+            },
+            {
+              "name": "200 The bill already exists",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/bills",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "bills"
+                  ]
+                },
+                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.\n\nSending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"billId\": \"INV-{{$timestamp}}\",\n  \"billAmount\": 500000,\n  \"billEquivAmount\": 500000,\n  \"billExpiryDate\": \"2027-12-17T12:00:00\",\n  \"payerId\": \"P1001\",\n  \"payerName\": \"Vidah Mwakyusa\",\n  \"payerCellNumber\": \"255786030028\",\n  \"payerEmail\": \"vidah@example.com\",\n  \"billDescription\": \"Sale of tender document\",\n  \"currency\": \"TZS\",\n  \"billPayOption\": 2,\n  \"items\": [\n    {\n      \"billItemRef\": \"TND-77\",\n      \"billItemAmount\": 500000,\n      \"billItemEquivAmount\": 500000,\n      \"gfsCode\": \"140368\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "200",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"existing\": true,\n  \"message\": \"This bill already exists, so it was not created again\",\n  \"bill\": {\n    \"billId\": \"INV-1001\",\n    \"gepgBillId\": \"ICDV-INV-1001\",\n    \"controlNumber\": \"991330026625\",\n    \"status\": \"APPROVED\",\n    \"origin\": \"dashboard\"\n  }\n}"
             },
             {
               "name": "400 A value is not valid",
@@ -418,7 +461,7 @@
                     "bills"
                   ]
                 },
-                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.",
+                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.\n\nSending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"billId\": \"INV-{{$timestamp}}\",\n  \"billAmount\": 500000,\n  \"billEquivAmount\": 500000,\n  \"billExpiryDate\": \"2027-12-17T12:00:00\",\n  \"payerId\": \"P1001\",\n  \"payerName\": \"Vidah Mwakyusa\",\n  \"payerCellNumber\": \"255786030028\",\n  \"payerEmail\": \"vidah@example.com\",\n  \"billDescription\": \"Sale of tender document\",\n  \"currency\": \"TZS\",\n  \"billPayOption\": 2,\n  \"items\": [\n    {\n      \"billItemRef\": \"TND-77\",\n      \"billItemAmount\": 500000,\n      \"billItemEquivAmount\": 500000,\n      \"gfsCode\": \"140368\"\n    }\n  ]\n}",
@@ -461,7 +504,7 @@
                     "bills"
                   ]
                 },
-                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.",
+                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.\n\nSending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"billId\": \"INV-{{$timestamp}}\",\n  \"billAmount\": 500000,\n  \"billEquivAmount\": 500000,\n  \"billExpiryDate\": \"2027-12-17T12:00:00\",\n  \"payerId\": \"P1001\",\n  \"payerName\": \"Vidah Mwakyusa\",\n  \"payerCellNumber\": \"255786030028\",\n  \"payerEmail\": \"vidah@example.com\",\n  \"billDescription\": \"Sale of tender document\",\n  \"currency\": \"TZS\",\n  \"billPayOption\": 2,\n  \"items\": [\n    {\n      \"billItemRef\": \"TND-77\",\n      \"billItemAmount\": 500000,\n      \"billItemEquivAmount\": 500000,\n      \"gfsCode\": \"140368\"\n    }\n  ]\n}",
@@ -484,7 +527,7 @@
               "body": "{\n  \"success\": false,\n  \"code\": \"7223\",\n  \"message\": \"GFS code(s) not linked to billing system ICDV: 140206. Ask an admin to link them.\",\n  \"errors\": [\n    {\n      \"type\": \"field\",\n      \"value\": [\n        {\n          \"billItemRef\": \"TND-77\",\n          \"billItemAmount\": 500000,\n          \"billItemEquivAmount\": 500000,\n          \"gfsCode\": \"140206\"\n        }\n      ],\n      \"msg\": \"GFS code(s) not linked to billing system ICDV: 140206. Ask an admin to link them.\",\n      \"path\": \"items\",\n      \"location\": \"body\"\n    }\n  ]\n}"
             },
             {
-              "name": "409 You already used this billId",
+              "name": "409 You already used this billId for a different bill",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -504,7 +547,7 @@
                     "bills"
                   ]
                 },
-                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.",
+                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.\n\nSending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"billId\": \"INV-{{$timestamp}}\",\n  \"billAmount\": 500000,\n  \"billEquivAmount\": 500000,\n  \"billExpiryDate\": \"2027-12-17T12:00:00\",\n  \"payerId\": \"P1001\",\n  \"payerName\": \"Vidah Mwakyusa\",\n  \"payerCellNumber\": \"255786030028\",\n  \"payerEmail\": \"vidah@example.com\",\n  \"billDescription\": \"Sale of tender document\",\n  \"currency\": \"TZS\",\n  \"billPayOption\": 2,\n  \"items\": [\n    {\n      \"billItemRef\": \"TND-77\",\n      \"billItemAmount\": 500000,\n      \"billItemEquivAmount\": 500000,\n      \"gfsCode\": \"140368\"\n    }\n  ]\n}",
@@ -547,7 +590,7 @@
                     "bills"
                   ]
                 },
-                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.",
+                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.\n\nSending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"billId\": \"INV-{{$timestamp}}\",\n  \"billAmount\": 500000,\n  \"billEquivAmount\": 500000,\n  \"billExpiryDate\": \"2027-12-17T12:00:00\",\n  \"payerId\": \"P1001\",\n  \"payerName\": \"Vidah Mwakyusa\",\n  \"payerCellNumber\": \"255786030028\",\n  \"payerEmail\": \"vidah@example.com\",\n  \"billDescription\": \"Sale of tender document\",\n  \"currency\": \"TZS\",\n  \"billPayOption\": 2,\n  \"items\": [\n    {\n      \"billItemRef\": \"TND-77\",\n      \"billItemAmount\": 500000,\n      \"billItemEquivAmount\": 500000,\n      \"gfsCode\": \"140368\"\n    }\n  ]\n}",
@@ -590,7 +633,7 @@
                     "bills"
                   ]
                 },
-                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.",
+                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.\n\nSending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"billId\": \"INV-{{$timestamp}}\",\n  \"billAmount\": 500000,\n  \"billEquivAmount\": 500000,\n  \"billExpiryDate\": \"2027-12-17T12:00:00\",\n  \"payerId\": \"P1001\",\n  \"payerName\": \"Vidah Mwakyusa\",\n  \"payerCellNumber\": \"255786030028\",\n  \"payerEmail\": \"vidah@example.com\",\n  \"billDescription\": \"Sale of tender document\",\n  \"currency\": \"TZS\",\n  \"billPayOption\": 2,\n  \"items\": [\n    {\n      \"billItemRef\": \"TND-77\",\n      \"billItemAmount\": 500000,\n      \"billItemEquivAmount\": 500000,\n      \"gfsCode\": \"140368\"\n    }\n  ]\n}",
@@ -633,7 +676,7 @@
                     "bills"
                   ]
                 },
-                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.",
+                "description": "Saves the bill and sends it to GePG. GePG answers in two steps: an immediate acknowledgement (this response) and, a moment later, the control number as a bill.approved event.\n\nA 201 means GePG received the bill, not that it approved it. Wait for the bill.approved or bill.rejected event, or check the status.\n\nSending a bill that already exists with the same billId, amount and payer is safe: you get 200 with existing: true and the bill as it stands (its control number once it has one), and nothing is sent to GePG again. This happens when staff created the bill on the bridge for you while your system was unreachable. The same billId with a different amount or payer is a 409.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"billId\": \"INV-{{$timestamp}}\",\n  \"billAmount\": 500000,\n  \"billEquivAmount\": 500000,\n  \"billExpiryDate\": \"2027-12-17T12:00:00\",\n  \"payerId\": \"P1001\",\n  \"payerName\": \"Vidah Mwakyusa\",\n  \"payerCellNumber\": \"255786030028\",\n  \"payerEmail\": \"vidah@example.com\",\n  \"billDescription\": \"Sale of tender document\",\n  \"currency\": \"TZS\",\n  \"billPayOption\": 2,\n  \"items\": [\n    {\n      \"billItemRef\": \"TND-77\",\n      \"billItemAmount\": 500000,\n      \"billItemEquivAmount\": 500000,\n      \"gfsCode\": \"140368\"\n    }\n  ]\n}",
@@ -1548,7 +1591,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"bill_id\": \"ICDV-INV-1001\",\n      \"external_ref\": \"INV-1001\",\n      \"billing_system_code\": \"ICDV\",\n      \"payer_id\": \"P1001\",\n      \"payer_name\": \"Vidah Mwakyusa\",\n      \"payer_cell_num\": \"255786030028\",\n      \"bill_description\": \"Sale of tender document\",\n      \"bill_amount\": \"500000.00\",\n      \"currency\": \"TZS\",\n      \"bill_pay_option\": 2,\n      \"bill_expiry_date\": \"2027-12-17T09:00:00.000Z\",\n      \"payment_control_number\": \"991330026625\",\n      \"status\": \"APPROVED\",\n      \"transaction_status\": \"GS\",\n      \"transaction_status_code\": \"7101\",\n      \"created_at\": \"2026-11-16T09:30:00.000Z\",\n      \"item_count\": 1\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"pages\": 1\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"bill_id\": \"ICDV-INV-1001\",\n      \"external_ref\": \"INV-1001\",\n      \"origin\": \"api\",\n      \"billing_system_code\": \"ICDV\",\n      \"payer_id\": \"P1001\",\n      \"payer_name\": \"Vidah Mwakyusa\",\n      \"payer_cell_num\": \"255786030028\",\n      \"bill_description\": \"Sale of tender document\",\n      \"bill_amount\": \"500000.00\",\n      \"currency\": \"TZS\",\n      \"bill_pay_option\": 2,\n      \"bill_expiry_date\": \"2027-12-17T09:00:00.000Z\",\n      \"payment_control_number\": \"991330026625\",\n      \"status\": \"APPROVED\",\n      \"transaction_status\": \"GS\",\n      \"transaction_status_code\": \"7101\",\n      \"created_at\": \"2026-11-16T09:30:00.000Z\",\n      \"item_count\": 1\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"pages\": 1\n  }\n}"
             },
             {
               "name": "401 Missing or wrong API key",
@@ -1745,7 +1788,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"bill_id\": \"ICDV-INV-1001\",\n    \"external_ref\": \"INV-1001\",\n    \"billing_system_code\": \"ICDV\",\n    \"payer_id\": \"P1001\",\n    \"payer_name\": \"Vidah Mwakyusa\",\n    \"payer_cell_num\": \"255786030028\",\n    \"bill_description\": \"Sale of tender document\",\n    \"bill_amount\": \"500000.00\",\n    \"currency\": \"TZS\",\n    \"bill_pay_option\": 2,\n    \"bill_expiry_date\": \"2027-12-17T09:00:00.000Z\",\n    \"payment_control_number\": \"991330026625\",\n    \"status\": \"APPROVED\",\n    \"transaction_status\": \"GS\",\n    \"transaction_status_code\": \"7101\",\n    \"created_at\": \"2026-11-16T09:30:00.000Z\",\n    \"items\": [\n      {\n        \"id\": 1,\n        \"bill_id\": \"ICDV-INV-1001\",\n        \"bill_item_ref\": \"TND-77\",\n        \"gfs_code\": \"140368\",\n        \"bill_item_amount\": \"500000.00\",\n        \"bill_item_equiv_amount\": \"500000.00\"\n      }\n    ],\n    \"payments\": [\n      {\n        \"id\": 12,\n        \"transaction_id\": \"T1001\",\n        \"pay_ref_id\": \"99015046706\",\n        \"bill_id\": \"ICDV-INV-1001\",\n        \"payment_control_number\": \"991330026625\",\n        \"bill_amount\": \"500000.00\",\n        \"paid_amount\": \"300000.00\",\n        \"currency\": \"TZS\",\n        \"transaction_datetime\": \"2026-11-16T09:35:00.000Z\",\n        \"used_payment_channel\": \"MB\",\n        \"psp_name\": \"Example Bank\",\n        \"payment_type\": \"OFFLINE\",\n        \"status\": \"ACKNOWLEDGED\"\n      }\n    ],\n    \"isPaid\": false,\n    \"totalPaid\": 300000,\n    \"remainingAmount\": 200000\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"bill_id\": \"ICDV-INV-1001\",\n    \"external_ref\": \"INV-1001\",\n    \"origin\": \"api\",\n    \"billing_system_code\": \"ICDV\",\n    \"payer_id\": \"P1001\",\n    \"payer_name\": \"Vidah Mwakyusa\",\n    \"payer_cell_num\": \"255786030028\",\n    \"bill_description\": \"Sale of tender document\",\n    \"bill_amount\": \"500000.00\",\n    \"currency\": \"TZS\",\n    \"bill_pay_option\": 2,\n    \"bill_expiry_date\": \"2027-12-17T09:00:00.000Z\",\n    \"payment_control_number\": \"991330026625\",\n    \"status\": \"APPROVED\",\n    \"transaction_status\": \"GS\",\n    \"transaction_status_code\": \"7101\",\n    \"created_at\": \"2026-11-16T09:30:00.000Z\",\n    \"items\": [\n      {\n        \"id\": 1,\n        \"bill_id\": \"ICDV-INV-1001\",\n        \"bill_item_ref\": \"TND-77\",\n        \"gfs_code\": \"140368\",\n        \"bill_item_amount\": \"500000.00\",\n        \"bill_item_equiv_amount\": \"500000.00\"\n      }\n    ],\n    \"payments\": [\n      {\n        \"id\": 12,\n        \"transaction_id\": \"T1001\",\n        \"pay_ref_id\": \"99015046706\",\n        \"bill_id\": \"ICDV-INV-1001\",\n        \"payment_control_number\": \"991330026625\",\n        \"bill_amount\": \"500000.00\",\n        \"paid_amount\": \"300000.00\",\n        \"currency\": \"TZS\",\n        \"transaction_datetime\": \"2026-11-16T09:35:00.000Z\",\n        \"used_payment_channel\": \"MB\",\n        \"psp_name\": \"Example Bank\",\n        \"payment_type\": \"OFFLINE\",\n        \"status\": \"ACKNOWLEDGED\"\n      }\n    ],\n    \"isPaid\": false,\n    \"totalPaid\": 300000,\n    \"remainingAmount\": 200000\n  }\n}"
             },
             {
               "name": "404 No such bill among your bills",
@@ -3527,7 +3570,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"events\": [\n      {\n        \"id\": \"183\",\n        \"type\": \"bill.approved\",\n        \"createdAt\": \"2026-11-16T09:35:12.000Z\",\n        \"bill\": {\n          \"billId\": \"INV-1001\",\n          \"gepgBillId\": \"ICDV-INV-1001\",\n          \"controlNumber\": \"991330026625\",\n          \"status\": \"APPROVED\"\n        }\n      },\n      {\n        \"id\": \"184\",\n        \"type\": \"payment.received\",\n        \"createdAt\": \"2026-11-16T09:35:12.000Z\",\n        \"bill\": {\n          \"billId\": \"INV-1001\",\n          \"gepgBillId\": \"ICDV-INV-1001\",\n          \"controlNumber\": \"991330026625\",\n          \"status\": \"APPROVED\"\n        },\n        \"payment\": {\n          \"receiptNumber\": \"99015046706\",\n          \"transactionId\": \"T1001\",\n          \"paidAmount\": 300000,\n          \"currency\": \"TZS\",\n          \"channel\": \"MB\",\n          \"psp\": \"Example Bank\",\n          \"paidAt\": \"2026-11-16T09:35:00\",\n          \"payerName\": null,\n          \"payerPhone\": null\n        },\n        \"totals\": {\n          \"billAmount\": 500000,\n          \"totalPaid\": 300000,\n          \"remaining\": 200000,\n          \"isPaid\": false\n        },\n        \"source\": \"gepg\"\n      }\n    ],\n    \"nextCursor\": \"184\"\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"events\": [\n      {\n        \"id\": \"183\",\n        \"type\": \"bill.approved\",\n        \"createdAt\": \"2026-11-16T09:35:12.000Z\",\n        \"bill\": {\n          \"billId\": \"INV-1001\",\n          \"gepgBillId\": \"ICDV-INV-1001\",\n          \"controlNumber\": \"991330026625\",\n          \"status\": \"APPROVED\",\n          \"origin\": \"api\"\n        }\n      },\n      {\n        \"id\": \"184\",\n        \"type\": \"payment.received\",\n        \"createdAt\": \"2026-11-16T09:35:12.000Z\",\n        \"bill\": {\n          \"billId\": \"INV-1001\",\n          \"gepgBillId\": \"ICDV-INV-1001\",\n          \"controlNumber\": \"991330026625\",\n          \"status\": \"APPROVED\",\n          \"origin\": \"api\"\n        },\n        \"payment\": {\n          \"receiptNumber\": \"99015046706\",\n          \"transactionId\": \"T1001\",\n          \"paidAmount\": 300000,\n          \"currency\": \"TZS\",\n          \"channel\": \"MB\",\n          \"psp\": \"Example Bank\",\n          \"paidAt\": \"2026-11-16T09:35:00\",\n          \"payerName\": null,\n          \"payerPhone\": null\n        },\n        \"totals\": {\n          \"billAmount\": 500000,\n          \"totalPaid\": 300000,\n          \"remaining\": 200000,\n          \"isPaid\": false\n        },\n        \"source\": \"gepg\"\n      }\n    ],\n    \"nextCursor\": \"184\"\n  }\n}"
             },
             {
               "name": "401 Missing or wrong API key",
@@ -3691,14 +3734,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"id\":\"184\",\"type\":\"bill.approved\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"APPROVED\"}}",
+              "raw": "{\"id\":\"184\",\"type\":\"bill.approved\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"APPROVED\",\"origin\":\"api\"}}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "GePG accepted the bill. It now has a control number the payer can use.\n\nSent to your own callback URL with a fresh signature made from the webhook_secret variable."
+            "description": "GePG accepted the bill. It now has a control number the payer can use. bill.origin says who created the bill: \"api\" (you sent it) or \"dashboard\" (staff created it on the bridge for you, for example while your system was unreachable). For a dashboard bill, bill.details also carries the amount, payer and items, so you can record a bill you never sent; you can also read it with GET /api/v1/bills/{billId}.\n\nSent to your own callback URL with a fresh signature made from the webhook_secret variable."
           }
         },
         {
@@ -3769,7 +3812,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"id\":\"184\",\"type\":\"bill.rejected\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":null,\"status\":\"REJECTED\"},\"reason\":{\"code\":\"7223\",\"description\":\"Invalid or inactive GFS code or service type\"}}",
+              "raw": "{\"id\":\"184\",\"type\":\"bill.rejected\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":null,\"status\":\"REJECTED\",\"origin\":\"api\"},\"reason\":{\"code\":\"7223\",\"description\":\"Invalid or inactive GFS code or service type\"}}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3847,7 +3890,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"id\":\"184\",\"type\":\"payment.received\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"APPROVED\"},\"payment\":{\"receiptNumber\":\"99015046706\",\"transactionId\":\"T1001\",\"paidAmount\":300000,\"currency\":\"TZS\",\"channel\":\"MB\",\"psp\":\"Example Bank\",\"paidAt\":\"2026-11-16T09:35:00\",\"payerName\":null,\"payerPhone\":null},\"totals\":{\"billAmount\":500000,\"totalPaid\":300000,\"remaining\":200000,\"isPaid\":false},\"source\":\"gepg\"}",
+              "raw": "{\"id\":\"184\",\"type\":\"payment.received\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"APPROVED\",\"origin\":\"api\"},\"payment\":{\"receiptNumber\":\"99015046706\",\"transactionId\":\"T1001\",\"paidAmount\":300000,\"currency\":\"TZS\",\"channel\":\"MB\",\"psp\":\"Example Bank\",\"paidAt\":\"2026-11-16T09:35:00\",\"payerName\":null,\"payerPhone\":null},\"totals\":{\"billAmount\":500000,\"totalPaid\":300000,\"remaining\":200000,\"isPaid\":false},\"source\":\"gepg\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3925,7 +3968,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"id\":\"184\",\"type\":\"bill.paid\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"PAID\"},\"totals\":{\"billAmount\":500000,\"totalPaid\":500000,\"remaining\":0,\"isPaid\":true}}",
+              "raw": "{\"id\":\"184\",\"type\":\"bill.paid\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"PAID\",\"origin\":\"api\"},\"totals\":{\"billAmount\":500000,\"totalPaid\":500000,\"remaining\":0,\"isPaid\":true}}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4003,7 +4046,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"id\":\"184\",\"type\":\"bill.cancelled\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"CANCELLED\"}}",
+              "raw": "{\"id\":\"184\",\"type\":\"bill.cancelled\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"CANCELLED\",\"origin\":\"api\"}}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4081,7 +4124,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"id\":\"184\",\"type\":\"bill.expired\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"EXPIRED\"},\"totals\":{\"billAmount\":500000,\"totalPaid\":300000,\"remaining\":200000,\"isPaid\":false}}",
+              "raw": "{\"id\":\"184\",\"type\":\"bill.expired\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"EXPIRED\",\"origin\":\"api\"},\"totals\":{\"billAmount\":500000,\"totalPaid\":300000,\"remaining\":200000,\"isPaid\":false}}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4089,6 +4132,84 @@
               }
             },
             "description": "An approved bill passed its expiry date without being fully paid. totals shows what is still due.\n\nSent to your own callback URL with a fresh signature made from the webhook_secret variable."
+          }
+        },
+        {
+          "name": "bill.reference_changed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// sign this delivery with a fresh timestamp, the way the bridge does",
+                  "const body = pm.request.body.raw;",
+                  "const t = Math.floor(Date.now() / 1000);",
+                  "const secret = pm.collectionVariables.get('webhook_secret');",
+                  "const sig = CryptoJS.HmacSHA256(t + '.' + body, secret).toString(CryptoJS.enc.Hex);",
+                  "pm.request.headers.upsert({ key: 'X-Bridge-Timestamp', value: String(t) });",
+                  "pm.request.headers.upsert({ key: 'X-Bridge-Signature', value: 't=' + t + ',v1=' + sig });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Your system answered 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "User-Agent",
+                "value": "GePG-Bridge/1.0"
+              },
+              {
+                "key": "X-Bridge-Event",
+                "value": "bill.reference_changed"
+              },
+              {
+                "key": "X-Bridge-Event-Id",
+                "value": "184"
+              },
+              {
+                "key": "X-Bridge-Delivery-Attempt",
+                "value": "1"
+              },
+              {
+                "key": "X-Bridge-Timestamp",
+                "value": "set by the script"
+              },
+              {
+                "key": "X-Bridge-Signature",
+                "value": "set by the script"
+              }
+            ],
+            "url": {
+              "raw": "{{callback_url}}",
+              "host": [
+                "{{callback_url}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\":\"184\",\"type\":\"bill.reference_changed\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"APPROVED\",\"origin\":\"dashboard\"},\"previousBillId\":\"MAN-20261116-0042\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Staff gave a bill they created for you its real invoice number (it had a generated MAN-... reference). bill.billId is the new reference and previousBillId the old one; gepgBillId never changes, so you can always match on it.\n\nSent to your own callback URL with a fresh signature made from the webhook_secret variable."
           }
         },
         {
@@ -4196,7 +4317,7 @@
               },
               {
                 "key": "X-Bridge-Signature",
-                "value": "t=1763373731,v1=3b1c68cb39862d432b0ce13a12a3ee7242627e6bbb23e64e09afadb77781a4b4"
+                "value": "t=1763373731,v1=3c56b3558a2ac34e9e30d0f2842bc763275c7d7d2121678c24efda36e5a14ead"
               }
             ],
             "url": {
@@ -4207,7 +4328,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"id\":\"184\",\"type\":\"payment.received\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"APPROVED\"},\"payment\":{\"receiptNumber\":\"99015046706\",\"transactionId\":\"T1001\",\"paidAmount\":300000,\"currency\":\"TZS\",\"channel\":\"MB\",\"psp\":\"Example Bank\",\"paidAt\":\"2026-11-16T09:35:00\",\"payerName\":null,\"payerPhone\":null},\"totals\":{\"billAmount\":500000,\"totalPaid\":300000,\"remaining\":200000,\"isPaid\":false},\"source\":\"gepg\"}",
+              "raw": "{\"id\":\"184\",\"type\":\"payment.received\",\"createdAt\":\"2026-11-16T09:35:12.000Z\",\"bill\":{\"billId\":\"INV-1001\",\"gepgBillId\":\"ICDV-INV-1001\",\"controlNumber\":\"991330026625\",\"status\":\"APPROVED\",\"origin\":\"api\"},\"payment\":{\"receiptNumber\":\"99015046706\",\"transactionId\":\"T1001\",\"paidAmount\":300000,\"currency\":\"TZS\",\"channel\":\"MB\",\"psp\":\"Example Bank\",\"paidAt\":\"2026-11-16T09:35:00\",\"payerName\":null,\"payerPhone\":null},\"totals\":{\"billAmount\":500000,\"totalPaid\":300000,\"remaining\":200000,\"isPaid\":false},\"source\":\"gepg\"}",
               "options": {
                 "raw": {
                   "language": "json"

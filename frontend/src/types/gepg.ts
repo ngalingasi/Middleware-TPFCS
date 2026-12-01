@@ -109,12 +109,25 @@ export interface Bill {
   payments?: Payment[];
   billing_system_code?: string | null;
   external_ref?: string | null;
+  // 'api': the billing system sent it; 'dashboard': staff created it here (possibly for a billing system)
+  origin?: BillOrigin;
+  generated_by?: string | null;
   created_at?: string;
   updated_at?: string;
 }
 
+export type BillOrigin = 'api' | 'dashboard';
+
+export interface BillingSystemOption {
+  id: number;
+  code: string;
+  name: string;
+}
+
 export interface CreateBillPayload {
   billId: string;
+  // create the bill for this billing system (it was unreachable); its GFS codes apply and it receives the events
+  billingSystemId?: number;
   billAmount: number;
   miscAmount?: number;
   billExpiryDate: string;
