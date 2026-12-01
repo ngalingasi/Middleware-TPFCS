@@ -16,6 +16,7 @@ import { digestApi, type DigestOverview, type DigestRecipient } from '../../../a
 import { gepgUsersApi } from '../../../api/gepgUsers';
 import { billsApi } from '../../../api/bills';
 import { gepgErrorMessage } from '../../../utils/gepgError';
+import LoadError, { toFailure, type LoadFailure } from './LoadError';
 import type { BillingSystemOption, GepgUser } from '../../../types/gepg';
 
 const selectClass =
@@ -40,6 +41,7 @@ export default function RecipientsTab({ overview }: { overview: DigestOverview |
   const [users, setUsers] = useState<GepgUser[]>([]);
   const [systems, setSystems] = useState<BillingSystemOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<LoadFailure | null>(null);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<DigestRecipient | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
@@ -48,7 +50,8 @@ export default function RecipientsTab({ overview }: { overview: DigestOverview |
     setLoading(true);
     digestApi
       .recipients()
-      .then((res) => setRecipients(res.data.data))
+      .then((res) => { setRecipients(res.data.data); setLoadError(null); })
+      .catch((err) => setLoadError(toFailure(err)))
       .finally(() => setLoading(false));
   };
 
@@ -140,6 +143,8 @@ export default function RecipientsTab({ overview }: { overview: DigestOverview |
         </div>
       )}
 
+      {loadError && <div className="mb-4"><LoadError failure={loadError} onRetry={load} /></div>}
+
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm text-gray-500 dark:text-gray-400">
           Everyone here gets the digest at the time set on the Schedule tab. A recipient can be limited to one billing system.
@@ -160,7 +165,7 @@ export default function RecipientsTab({ overview }: { overview: DigestOverview |
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
             {loading && <tr><td colSpan={5} className="px-4 py-4 text-center text-sm text-gray-400">Loading…</td></tr>}
-            {!loading && recipients.length === 0 && (
+            {!loading && !loadError && recipients.length === 0 && (
               <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-gray-400">No recipients yet. Nobody receives the digest until you add someone.</td></tr>
             )}
             {recipients.map((r) => (

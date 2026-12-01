@@ -10,6 +10,7 @@ import { toast } from '../../../components/tpfcs/Toast';
 import { digestApi, type DigestPreview, type DigestRecipient, type DigestTemplate, type TemplateVariable } from '../../../api/digest';
 import { gepgErrorMessage } from '../../../utils/gepgError';
 import { formatDateTime } from '../../../utils/format';
+import LoadError, { toFailure, type LoadFailure } from './LoadError';
 
 const field =
   'w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
@@ -28,6 +29,8 @@ export default function TemplateTab({ channel, template, variables, recipients, 
   const [body, setBody] = useState(template.body);
   const [recipientId, setRecipientId] = useState('');
   const [preview, setPreview] = useState<DigestPreview | null>(null);
+  const [previewError, setPreviewError] = useState<LoadFailure | null>(null);
+  const [previewTick, setPreviewTick] = useState(0);
   const [saving, setSaving] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const subjectRef = useRef<HTMLInputElement>(null);
@@ -44,11 +47,11 @@ export default function TemplateTab({ channel, template, variables, recipients, 
     const timer = window.setTimeout(() => {
       digestApi
         .preview({ channel, subject, body, recipientId: recipientId ? Number(recipientId) : undefined })
-        .then((res) => setPreview(res.data.data))
-        .catch(() => setPreview(null));
+        .then((res) => { setPreview(res.data.data); setPreviewError(null); })
+        .catch((err) => { setPreview(null); setPreviewError(toFailure(err)); });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [channel, subject, body, recipientId]);
+  }, [channel, subject, body, recipientId, previewTick]);
 
   const insert = (key: string) => {
     const token = `{{${key}}}`;
@@ -167,7 +170,8 @@ export default function TemplateTab({ channel, template, variables, recipients, 
             ))}
           </select>
         </div>
-        {!preview && <p className="text-sm text-gray-500">Loading…</p>}
+        {previewError && <LoadError failure={previewError} onRetry={() => setPreviewTick((t) => t + 1)} />}
+        {!preview && !previewError && <p className="text-sm text-gray-500">Loading…</p>}
         {preview && channel === 'email' && (
           <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
             <div className="border-b border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-gray-700 dark:bg-white/[0.04]">

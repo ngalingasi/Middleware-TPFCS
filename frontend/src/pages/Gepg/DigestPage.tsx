@@ -12,6 +12,7 @@ import RecipientsTab from './digest/RecipientsTab';
 import TemplateTab from './digest/TemplateTab';
 import ScheduleTab from './digest/ScheduleTab';
 import HistoryTab from './digest/HistoryTab';
+import LoadError, { toFailure, type LoadFailure } from './digest/LoadError';
 
 const TABS = [
   { id: 'recipients', label: 'Recipients' },
@@ -30,12 +31,20 @@ export default function DigestPage() {
   const [overview, setOverview] = useState<DigestOverview | null>(null);
   const [templates, setTemplates] = useState<DigestTemplates | null>(null);
   const [recipients, setRecipients] = useState<DigestRecipient[]>([]);
+  const [overviewError, setOverviewError] = useState<LoadFailure | null>(null);
+  const [templatesError, setTemplatesError] = useState<LoadFailure | null>(null);
 
   const loadOverview = useCallback(() => {
-    digestApi.overview().then((res) => setOverview(res.data.data)).catch(() => undefined);
+    digestApi
+      .overview()
+      .then((res) => { setOverview(res.data.data); setOverviewError(null); })
+      .catch((err) => setOverviewError(toFailure(err)));
   }, []);
   const loadTemplates = useCallback(() => {
-    digestApi.templates().then((res) => setTemplates(res.data.data)).catch(() => undefined);
+    digestApi
+      .templates()
+      .then((res) => { setTemplates(res.data.data); setTemplatesError(null); })
+      .catch((err) => setTemplatesError(toFailure(err)));
   }, []);
 
   useEffect(() => {
@@ -75,9 +84,13 @@ export default function DigestPage() {
 
         <div className="p-5">
           {tab === 'recipients' && <RecipientsTab overview={overview} />}
+          {(tab === 'email' || tab === 'sms') && templatesError && <LoadError failure={templatesError} onRetry={loadTemplates} />}
+          {(tab === 'email' || tab === 'sms') && !templatesError && !templates && <p className="text-sm text-gray-500">Loading…</p>}
           {(tab === 'email' || tab === 'sms') && templates && (
             <TemplateTab key={tab} channel={tab} template={templates[tab]} variables={templates.variables} recipients={recipients} onSaved={loadTemplates} />
           )}
+          {tab === 'schedule' && overviewError && <LoadError failure={overviewError} onRetry={loadOverview} />}
+          {tab === 'schedule' && !overviewError && !overview && <p className="text-sm text-gray-500">Loading…</p>}
           {tab === 'schedule' && overview && <ScheduleTab overview={overview} onChanged={loadOverview} />}
           {tab === 'history' && <HistoryTab />}
         </div>
