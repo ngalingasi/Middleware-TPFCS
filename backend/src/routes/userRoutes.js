@@ -20,6 +20,7 @@ router.put(
   [
     body('email').optional().isEmail().withMessage('Valid email is required'),
     body('fullName').optional().notEmpty().withMessage('Full name cannot be empty'),
+    body('mobile').optional({ values: 'falsy' }).custom((v) => !!require('../utils/phone').normalize(v)).withMessage('Mobile must be a Tanzanian number, e.g. 0712345678 or 255712345678'),
     body('role').optional().isIn(['ADMIN', 'USER', 'VIEWER']).withMessage('Invalid role'),
     body('status').optional().isIn(['ACTIVE', 'INACTIVE', 'SUSPENDED']).withMessage('Invalid status')
   ],

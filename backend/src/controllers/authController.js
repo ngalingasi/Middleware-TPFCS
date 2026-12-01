@@ -140,7 +140,7 @@ async function register(req, res) {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { username, email, password, fullName, role } = req.body;
+    const { username, email, password, fullName, role, mobile } = req.body;
 
     const exists = await User.existsByUsernameOrEmail(username, email);
     if (exists) {
@@ -148,7 +148,7 @@ async function register(req, res) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const created = await User.create({ username, email, hashedPassword, fullName, role });
+    const created = await User.create({ username, email, hashedPassword, fullName, role, mobile: mobile ? require('../utils/phone').normalize(mobile) : null });
 
     res.status(201).json({ success: true, message: 'User registered successfully', data: created });
   } catch (error) {

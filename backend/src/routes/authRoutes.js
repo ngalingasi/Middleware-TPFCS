@@ -70,6 +70,7 @@ router.post(
     body('email').isEmail().withMessage('Valid email is required'),
     body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
     body('fullName').notEmpty().withMessage('Full name is required'),
+    body('mobile').optional({ values: 'falsy' }).custom((v) => !!require('../utils/phone').normalize(v)).withMessage('Mobile must be a Tanzanian number, e.g. 0712345678 or 255712345678'),
     body('role').isIn(['ADMIN', 'USER', 'VIEWER']).withMessage('Invalid role')
   ],
   authController.register

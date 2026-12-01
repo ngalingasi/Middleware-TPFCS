@@ -10,6 +10,7 @@ export interface GepgUser {
   id: number;
   username: string;
   email: string;
+  mobile?: string | null;
   full_name: string;
   role: GepgRole;
   status?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';

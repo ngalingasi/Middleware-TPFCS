@@ -16,7 +16,7 @@ class User {
 
   async findById(id) {
     const [users] = await db.query(
-      `SELECT id, username, email, full_name, role, status, last_login, created_at
+      `SELECT id, username, email, mobile, full_name, role, status, last_login, created_at
        FROM users WHERE id = ?`,
       [id]
     );
@@ -32,7 +32,7 @@ class User {
     const offset = (page - 1) * limit;
     const [countResult] = await db.query('SELECT COUNT(*) as total FROM users');
     const [users] = await db.query(
-      `SELECT id, username, email, full_name, role, status, last_login, created_at
+      `SELECT id, username, email, mobile, full_name, role, status, last_login, created_at
        FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?`,
       [limit, offset]
     );
@@ -56,13 +56,13 @@ class User {
     return existing.length > 0;
   }
 
-  async create({ username, email, hashedPassword, fullName, role }) {
+  async create({ username, email, hashedPassword, fullName, role, mobile = null }) {
     const [result] = await db.query(
-      `INSERT INTO users (username, email, password, full_name, role)
-       VALUES (?, ?, ?, ?, ?)`,
-      [username, email, hashedPassword, fullName, role]
+      `INSERT INTO users (username, email, mobile, password, full_name, role)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [username, email, mobile, hashedPassword, fullName, role]
     );
-    return { id: result.insertId, username, email, fullName, role };
+    return { id: result.insertId, username, email, mobile, fullName, role };
   }
 
   async update(id, fields) {
@@ -72,6 +72,11 @@ class User {
     if (fields.email) {
       updates.push('email = ?');
       values.push(fields.email);
+    }
+    // '' clears the number
+    if (fields.mobile !== undefined) {
+      updates.push('mobile = ?');
+      values.push(fields.mobile || null);
     }
     if (fields.fullName) {
       updates.push('full_name = ?');

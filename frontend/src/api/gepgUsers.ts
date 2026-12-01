@@ -12,9 +12,10 @@ export const gepgUsersApi = {
 
   get: (id: number) => gepgClient.get<GepgApiResponse<GepgUser>>(`/users/${id}`),
 
-  update: (id: number, data: Partial<Pick<GepgUser, 'email' | 'full_name' | 'role' | 'status'>>) =>
+  update: (id: number, data: Partial<Pick<GepgUser, 'email' | 'full_name' | 'role' | 'status' | 'mobile'>>) =>
     gepgClient.put<GepgApiResponse<GepgUser>>(`/users/${id}`, {
       email: data.email,
+      mobile: data.mobile,
       fullName: data.full_name,
       role: data.role,
       status: data.status,

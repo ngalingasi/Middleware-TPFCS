@@ -53,7 +53,9 @@ async function updateUser(req, res) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    const updated = await User.update(id, req.body);
+    const fields = { ...req.body };
+    if (fields.mobile) fields.mobile = require('../utils/phone').normalize(fields.mobile);
+    const updated = await User.update(id, fields);
     if (!updated) {
       return res.status(400).json({ success: false, message: 'No fields to update' });
     }

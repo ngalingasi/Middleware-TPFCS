@@ -24,7 +24,7 @@ export const gepgAuthApi = {
     gepgClient.post('/auth/change-password', { currentPassword, newPassword }),
 
   // Admin only - create a new dashboard user
-  register: (data: { username: string; email: string; password: string; fullName: string; role: string }) =>
+  register: (data: { username: string; email: string; mobile?: string; password: string; fullName: string; role: string }) =>
     gepgClient.post<GepgApiResponse<GepgUser>>('/auth/register', data),
 
   // OTP login flow (3 steps)

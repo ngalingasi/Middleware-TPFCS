@@ -482,6 +482,74 @@ ALTER TABLE bills ADD COLUMN IF NOT EXISTS origin VARCHAR(10) NOT NULL DEFAULT '
 ALTER TABLE bills ADD INDEX IF NOT EXISTS idx_bills_origin (origin);
 UPDATE bills SET origin = 'dashboard' WHERE billing_system_id IS NULL AND origin = 'api';
 
+-- daily digest: one settings row, who gets it, the templates staff edited, and what was sent
+CREATE TABLE IF NOT EXISTS digest_settings (
+  id TINYINT PRIMARY KEY,
+  enabled TINYINT(1) NOT NULL DEFAULT 0,
+  send_time CHAR(5) NOT NULL DEFAULT '18:00',
+  days VARCHAR(10) NOT NULL DEFAULT 'every',
+  send_empty TINYINT(1) NOT NULL DEFAULT 1,
+  updated_by VARCHAR(100) NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO digest_settings (id) VALUES (1);
+
+-- a recipient is a dashboard user (name, email and mobile come from the user) or an outside contact (typed here)
+CREATE TABLE IF NOT EXISTS digest_recipients (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,
+  name VARCHAR(100) NULL,
+  email VARCHAR(150) NULL,
+  mobile VARCHAR(20) NULL,
+  send_email TINYINT(1) NOT NULL DEFAULT 1,
+  send_sms TINYINT(1) NOT NULL DEFAULT 0,
+  billing_system_id INT NULL,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  created_by VARCHAR(100) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_digest_recipient_user (user_id),
+  INDEX idx_digest_recipient_system (billing_system_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- only templates staff changed are stored; no row means the built-in default
+CREATE TABLE IF NOT EXISTS digest_templates (
+  channel VARCHAR(10) PRIMARY KEY,
+  subject VARCHAR(200) NULL,
+  body TEXT NOT NULL,
+  updated_by VARCHAR(100) NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- scheduled_for is unique, so a restart or a second server cannot send the same day's digest twice
+CREATE TABLE IF NOT EXISTS digest_runs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  scheduled_for DATE NULL,
+  trigger_kind VARCHAR(10) NOT NULL,
+  triggered_by VARCHAR(100) NULL,
+  started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  finished_at DATETIME NULL,
+  recipients INT NOT NULL DEFAULT 0,
+  sent INT NOT NULL DEFAULT 0,
+  failed INT NOT NULL DEFAULT 0,
+  UNIQUE KEY uq_digest_run_day (scheduled_for)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS digest_deliveries (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  run_id BIGINT NULL,
+  recipient_id INT NULL,
+  recipient_name VARCHAR(100) NULL,
+  channel VARCHAR(10) NOT NULL,
+  address VARCHAR(150) NULL,
+  status VARCHAR(10) NOT NULL,
+  error VARCHAR(500) NULL,
+  subject VARCHAR(200) NULL,
+  message TEXT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_digest_delivery_run (run_id),
+  INDEX idx_digest_delivery_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- a reconciliation result other than 7101 (e.g. 7321 "try later") used to be stored as COMPLETED
 UPDATE reconciliation_requests SET status = 'FAILED' WHERE status = 'COMPLETED' AND status_code IS NOT NULL AND status_code <> '7101';
 `;

@@ -25,6 +25,7 @@ const gepgCodeRoutes = require('./routes/gepgCodeRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const billingSystemRoutes = require('./routes/billingSystemRoutes');
 const outboxRoutes = require('./routes/outboxRoutes');
+const digestRoutes = require('./routes/digestRoutes');
 const v1Routes = require('./routes/v1Routes');
 const developerRoutes = require('./routes/developerRoutes');
 const settings = require('./services/settingsService');
@@ -34,6 +35,7 @@ const { startExpiryJob } = require('./services/expiryService');
 const activityLogger = require('./middleware/activityLogger');
 const messageLogger = require('./middleware/messageLogger');
 const { startLogRetention } = require('./services/logRetention');
+const { startDigestScheduler } = require('./services/digestService');
 
 const app = express();
 
@@ -77,6 +79,7 @@ app.use('/api/gepg-codes', gepgCodeRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/billing-systems', billingSystemRoutes);
 app.use('/api/outbox', outboxRoutes);
+app.use('/api/digest', digestRoutes);
 app.use('/api/v1', v1Routes);
 app.use('/api/developer', developerRoutes);
 
@@ -141,6 +144,7 @@ settings.load()
     eventService.startWorker();
     startExpiryJob();
     startLogRetention();
+    startDigestScheduler();
     app.listen(PORT, () => {
   console.log(`
 ╔═══════════════════════════════════════════════════════════╗

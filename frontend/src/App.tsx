@@ -41,6 +41,7 @@ import SettingsPage from './pages/Gepg/SettingsPage';
 import BillingSystemsPage from './pages/Gepg/BillingSystemsPage';
 import OutboxPage from './pages/Gepg/OutboxPage';
 import LogsPage from './pages/Gepg/LogsPage';
+import DigestPage from './pages/Gepg/DigestPage';
 import DeveloperPage from './pages/Gepg/DeveloperPage';
 import ProfilePage from './pages/Gepg/ProfilePage';
 
@@ -91,6 +92,7 @@ export default function App() {
               <Route path="/billing-systems" element={<BillingSystemsPage />} />
               <Route path="/outbox" element={<OutboxPage />} />
               <Route path="/logs" element={<LogsPage />} />
+              <Route path="/digest" element={<DigestPage />} />
               <Route path="/developer" element={FEATURES.developer ? <DeveloperPage /> : <Navigate to="/" replace />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>

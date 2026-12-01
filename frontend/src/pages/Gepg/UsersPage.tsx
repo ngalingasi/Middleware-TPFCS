@@ -21,12 +21,17 @@ import { toast } from '../../components/tpfcs/Toast';
 
 export default function GepgUsersPage() {
   const createModal = useModal();
+  const contactModal = useModal();
   const [users, setUsers] = useState<GepgUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [editing, setEditing] = useState<GepgUser | null>(null);
+  const [editEmail, setEditEmail] = useState('');
+  const [editMobile, setEditMobile] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -49,17 +54,41 @@ export default function GepgUsersPage() {
     }
     setSubmitting(true);
     try {
-      await gepgAuthApi.register({ username, email, password, fullName, role });
+      await gepgAuthApi.register({ username, email, mobile: mobile.trim() || undefined, password, fullName, role });
       toast.success('User created');
       createModal.closeModal();
       setUsername('');
       setEmail('');
+      setMobile('');
       setFullName('');
       setPassword('');
       setRole('USER');
       load();
     } catch (err: any) {
       toast.error('Failed to create user', err?.response?.data?.message ?? 'Unknown error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openContact = (user: GepgUser) => {
+    setEditing(user);
+    setEditEmail(user.email ?? '');
+    setEditMobile(user.mobile ?? '');
+    contactModal.openModal();
+  };
+
+  const saveContact = async () => {
+    if (!editing) return;
+    setSubmitting(true);
+    try {
+      await gepgUsersApi.update(editing.id, { email: editEmail.trim(), mobile: editMobile.trim() });
+      toast.success('Contact details saved');
+      contactModal.closeModal();
+      load();
+    } catch (err: any) {
+      const first = err?.response?.data?.errors?.[0]?.msg;
+      toast.error('Could not save', first ?? err?.response?.data?.message ?? 'Unknown error');
     } finally {
       setSubmitting(false);
     }
@@ -108,6 +137,7 @@ export default function GepgUsersPage() {
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Username</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Full Name</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Email</th>
+                <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Mobile</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Role</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Status</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Action</th>
@@ -116,7 +146,7 @@ export default function GepgUsersPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {loading && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={7} className="px-4 py-4 text-center text-sm text-gray-400">
                     Loading…
                   </td>
                 </tr>
@@ -126,6 +156,7 @@ export default function GepgUsersPage() {
                   <td className="px-3 py-2 text-sm font-medium text-gray-800 dark:text-white/90">{u.username}</td>
                   <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{u.full_name}</td>
                   <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{u.email}</td>
+                  <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{u.mobile || '—'}</td>
                   <td className="px-3 py-2">
                     <Badge color={u.role === 'ADMIN' ? 'primary' : 'light'} size="sm">
                       {u.role}
@@ -139,6 +170,7 @@ export default function GepgUsersPage() {
                   <td className="px-3 py-2">
                     <RowActions
                       actions={[
+                        { label: 'Edit email / mobile', onClick: () => openContact(u) },
                         { label: u.status === 'ACTIVE' ? 'Deactivate' : 'Activate', onClick: () => toggleStatus(u) },
                         { label: 'Delete', onClick: () => handleDelete(u), danger: true },
                       ]}
@@ -169,6 +201,10 @@ export default function GepgUsersPage() {
           <div>
             <Label>Email</Label>
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div>
+            <Label>Mobile (optional)</Label>
+            <Input value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="0712345678" />
           </div>
           <div>
             <Label>Password</Label>
@@ -206,6 +242,31 @@ export default function GepgUsersPage() {
           <Button type="button" onClick={handleCreate} disabled={submitting}>
             {submitting ? 'Creating…' : 'Create User'}
           </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={contactModal.isOpen}
+        onClose={contactModal.closeModal}
+        className="relative w-full max-w-md rounded-3xl bg-white p-6 dark:bg-gray-900"
+      >
+        <h4 className="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">Contact details</h4>
+        <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
+          {editing?.full_name}. The email and mobile are used for sign-in codes and the daily digest.
+        </p>
+        <div className="space-y-4">
+          <div>
+            <Label>Email</Label>
+            <Input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} />
+          </div>
+          <div>
+            <Label>Mobile</Label>
+            <Input value={editMobile} onChange={(e) => setEditMobile(e.target.value)} placeholder="0712345678 (empty removes it)" />
+          </div>
+        </div>
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="outline" onClick={contactModal.closeModal}>Close</Button>
+          <Button onClick={saveContact} disabled={submitting || !editEmail.trim()}>Save</Button>
         </div>
       </Modal>
     </div>
