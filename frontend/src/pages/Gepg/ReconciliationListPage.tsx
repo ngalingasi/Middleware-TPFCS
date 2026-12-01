@@ -34,7 +34,6 @@ export default function ReconciliationListPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [transactionDate, setTransactionDate] = useState('');
-  const [reconciliationOption, setReconciliationOption] = useState<1 | 2>(1);
 
   const load = () => {
     setLoading(true);
@@ -56,7 +55,7 @@ export default function ReconciliationListPage() {
     }
     setSubmitting(true);
     try {
-      await reconciliationApi.submitRequest(transactionDate, reconciliationOption);
+      await reconciliationApi.submitRequest(transactionDate);
       toast.success('Reconciliation request submitted', 'GePG will send the results asynchronously once processed.');
       newRequestModal.closeModal();
       setTransactionDate('');
@@ -90,7 +89,6 @@ export default function ReconciliationListPage() {
               <tr className="bg-gray-100 dark:bg-white/[0.05]">
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Request ID</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Transaction Date</th>
-                <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Option</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Status</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Status Code</th>
               </tr>
@@ -98,14 +96,14 @@ export default function ReconciliationListPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {loading && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={4} className="px-4 py-4 text-center text-sm text-gray-400">
                     Loading…
                   </td>
                 </tr>
               )}
               {!loading && requests.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={4} className="px-4 py-4 text-center text-sm text-gray-400">
                     No reconciliation requests yet
                   </td>
                 </tr>
@@ -121,9 +119,6 @@ export default function ReconciliationListPage() {
                     </Link>
                   </td>
                   <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{r.transaction_date}</td>
-                  <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                    {r.reconciliation_option === 1 ? 'Successful transactions' : 'Exception report'}
-                  </td>
                   <td className="px-3 py-2">
                     <Badge color={STATUS_COLOR[r.status]} size="sm">
                       {r.status}
@@ -167,17 +162,6 @@ export default function ReconciliationListPage() {
           <div>
             <Label>Transaction Date</Label>
             <GepgDatePicker value={transactionDate} onChange={setTransactionDate} placeholder="Select transaction date" />
-          </div>
-          <div>
-            <Label>Option</Label>
-            <select
-              value={reconciliationOption}
-              onChange={(e) => setReconciliationOption(Number(e.target.value) as 1 | 2)}
-              className="h-9 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-            >
-              <option value={1}>Successful transactions</option>
-              <option value={2}>Exception report</option>
-            </select>
           </div>
         </div>
 

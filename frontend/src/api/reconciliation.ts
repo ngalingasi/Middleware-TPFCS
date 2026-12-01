@@ -26,9 +26,7 @@ export const reconciliationApi = {
   get: (requestId: string) =>
     gepgClient.get<GepgApiResponse<ReconciliationRequestDetail>>(`/reconciliation/${requestId}`),
 
-  submitRequest: (transactionDate: string, reconciliationOption: 1 | 2 = 1) =>
-    gepgClient.post<GepgApiResponse<unknown>>('/reconciliation/request', {
-      transactionDate,
-      reconciliationOption,
-    }),
+  // GePG v5 (section 7.2) asks only for the date: there is no option tag any more
+  submitRequest: (transactionDate: string) =>
+    gepgClient.post<GepgApiResponse<unknown>>('/reconciliation/request', { transactionDate }),
 };

@@ -186,7 +186,7 @@ export interface ReconciliationRequest {
   sp_code?: string;
   sp_sys_id?: string;
   transaction_date: string;
-  reconciliation_option: number;
+  reconciliation_option: number | null; // GePG v4 leftover, always null in v5
   status: ReconciliationStatus;
   status_code?: string | null;
   created_at?: string;
