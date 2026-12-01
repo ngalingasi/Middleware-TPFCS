@@ -39,7 +39,7 @@ class Payment {
           paymentData.spCode,
           paymentData.payRefId,
           paymentData.billId,
-          paymentData.paymentControlNumber,
+          paymentData.paymentControlNumber || (lockedBill[0] && lockedBill[0].payment_control_number) || null,
           paymentData.billAmount,
           paymentData.paidAmount,
           paymentData.billPayOption,
@@ -97,6 +97,13 @@ class Payment {
   async acknowledge(paymentId) {
     await db.query('UPDATE payments SET status = ? WHERE id = ?', ['ACKNOWLEDGED', paymentId]);
     return { success: true };
+  }
+
+  // called right before the bridge answers GePG 7101 for the message that carried these payments
+  async acknowledgeMany(paymentIds) {
+    const ids = paymentIds.filter(Boolean);
+    if (ids.length === 0) return;
+    await db.query("UPDATE payments SET status = 'ACKNOWLEDGED' WHERE id IN (?) AND status = 'PENDING'", [ids]);
   }
 
   async findAll(page = 1, limit = 20, filters = {}) {

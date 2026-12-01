@@ -181,7 +181,7 @@ function buildDocs({ baseUrl = 'https://bridge.example.com', system = null } = {
   const paymentRow = {
     id: 12, transaction_id: 'T1001', pay_ref_id: '99015046706', bill_id: gepgId('INV-1001'), payment_control_number: '991330026625',
     bill_amount: '500000.00', paid_amount: '300000.00', currency: 'TZS', transaction_datetime: '2026-11-16T09:35:00.000Z',
-    used_payment_channel: 'MB', psp_name: 'Example Bank', payment_type: 'OFFLINE', status: 'PENDING'
+    used_payment_channel: 'MB', psp_name: 'Example Bank', payment_type: 'OFFLINE', status: 'ACKNOWLEDGED'
   };
 
   const err = (status, title, body) => ({ status, title, body });

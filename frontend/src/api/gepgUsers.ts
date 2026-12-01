@@ -24,4 +24,15 @@ export const gepgUsersApi = {
 
   resetPassword: (id: number, newPassword: string) =>
     gepgClient.post(`/users/${id}/reset-password`, { newPassword }),
+
+  // a user's own active sign-ins (admins may read anyone's)
+  sessions: (id: number) => gepgClient.get<GepgApiResponse<UserSession[]>>(`/users/${id}/sessions`),
 };
+
+export interface UserSession {
+  id: number;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
+  expires_at: string;
+}

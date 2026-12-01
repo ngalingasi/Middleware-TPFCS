@@ -28,6 +28,7 @@ async function handlePaymentNotification(req, res) {
 
     const trxDtlList = xmlBuilder.toArray(pmtReq.PmtDtls && pmtReq.PmtDtls.PmtTrxDtl);
 
+    const paymentIds = [];
     for (const trxDtl of trxDtlList) {
       const usedPaymentChannel = trxDtl.UsdPayChnl;
 
@@ -36,7 +37,8 @@ async function handlePaymentNotification(req, res) {
         spCode: trxDtl.SpCode,
         payRefId: trxDtl.PayRefId,
         billId: trxDtl.BillId,
-        paymentControlNumber: trxDtl.BillCtrNum,
+        // per transaction; the header's CustCntrNum is the fallback (Payment.create falls back to the bill's own)
+        paymentControlNumber: trxDtl.BillCtrNum || pmtReq.PmtHdr.CustCntrNum,
         billAmount: parseFloat(trxDtl.BillAmt),
         paidAmount: parseFloat(trxDtl.PaidAmt),
         billPayOption: trxDtl.BillPayOpt,
@@ -54,8 +56,11 @@ async function handlePaymentNotification(req, res) {
         paymentType: ONLINE_CHANNELS.has((usedPaymentChannel || '').toUpperCase()) ? 'ONLINE' : 'OFFLINE'
       };
 
-      await Payment.create(paymentData);
+      const saved = await Payment.create(paymentData);
+      paymentIds.push(saved.paymentId);
     }
+    // everything is saved and GePG gets 7101 next, so the payments are acknowledged
+    await Payment.acknowledgeMany(paymentIds);
 
     const ackXML = gepgClient.signedAcknowledgement({
       ackId: gepgClient.generateReqId(),

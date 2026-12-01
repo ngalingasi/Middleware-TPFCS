@@ -11,6 +11,8 @@ import Badge from '../../components/ui/badge/Badge';
 import Button from '../../components/ui/button/Button';
 import { billsApi } from '../../api/bills';
 import type { Bill, BillStatus, GepgPagination } from '../../types/gepg';
+import { formatDate } from '../../utils/format';
+import ControlNumber from '../../components/gepg/ControlNumber';
 
 const STATUS_COLOR: Record<BillStatus, 'success' | 'warning' | 'error' | 'primary' | 'light'> = {
   PENDING: 'warning',
@@ -75,6 +77,7 @@ export default function BillsListPage() {
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Bill ID</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">System</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Payer</th>
+                <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Bill Date</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Amount</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Control No.</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Status</th>
@@ -84,14 +87,14 @@ export default function BillsListPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {loading && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={8} className="px-4 py-4 text-center text-sm text-gray-400">
                     Loading…
                   </td>
                 </tr>
               )}
               {!loading && bills.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={8} className="px-4 py-4 text-center text-sm text-gray-400">
                     No bills found
                   </td>
                 </tr>
@@ -105,11 +108,12 @@ export default function BillsListPage() {
                   </td>
                   <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{bill.billing_system_code ?? '—'}</td>
                   <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{bill.payer_name}</td>
+                  <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">{formatDate(bill.created_at)}</td>
                   <td className="px-3 py-2 text-sm font-medium text-gray-800 dark:text-white/90">
                     {bill.currency} {Number(bill.bill_amount).toLocaleString()}
                   </td>
-                  <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                    {bill.payment_control_number ?? '—'}
+                  <td className="px-3 py-2 text-sm">
+                    <ControlNumber value={bill.payment_control_number} billId={bill.bill_id} />
                   </td>
                   <td className="px-3 py-2">
                     <Badge color={STATUS_COLOR[bill.status]} size="sm">
@@ -117,7 +121,7 @@ export default function BillsListPage() {
                     </Badge>
                   </td>
                   <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                    {new Date(bill.bill_expiry_date).toLocaleDateString()}
+                    {formatDate(bill.bill_expiry_date)}
                   </td>
                 </tr>
               ))}

@@ -97,6 +97,7 @@ export interface Bill {
   bill_equiv_amount: number;
   reminder_flag?: boolean;
   bill_pay_option: number;
+  min_pay_amt?: number | null;
   payment_control_number?: string | null;
   status: BillStatus;
   transaction_status?: string | null;
@@ -105,6 +106,7 @@ export interface Bill {
   items?: BillItem[];
   totalPaid?: number;
   remainingAmount?: number;
+  payments?: Payment[];
   billing_system_code?: string | null;
   external_ref?: string | null;
   created_at?: string;
@@ -129,6 +131,7 @@ export interface CreateBillPayload {
   billEquivAmount: number;
   reminderFlag?: boolean;
   billPayOption?: number;
+  minPayAmt?: number;
   items: Array<{
     billItemRef: string;
     useItemRefOnPay?: string;
@@ -161,6 +164,7 @@ export interface Payment {
   payer_email?: string;
   psp_receipt_number?: string;
   psp_name?: string;
+  psp_code?: string;
   credited_account_number?: string;
   payment_type: PaymentType;
   authorization_code?: string;

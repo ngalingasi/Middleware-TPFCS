@@ -451,6 +451,34 @@ UPDATE bills b SET b.status = 'APPROVED'
 WHERE b.status = 'PAID'
   AND EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.bill_id)
   AND (SELECT SUM(p.paid_amount) FROM payments p WHERE p.bill_id = b.bill_id) < b.bill_amount;
+
+-- payments used to stay PENDING although GePG was always answered 7101 right after saving them
+UPDATE payments SET status = 'ACKNOWLEDGED' WHERE status = 'PENDING';
+-- PROCESSED = the owning billing system has received the payment.received event
+UPDATE payments p
+JOIN outbound_events e ON e.type = 'payment.received'
+  AND e.delivery_status = 'DELIVERED'
+  AND JSON_UNQUOTE(JSON_EXTRACT(e.payload, '$.payment.transactionId')) = p.transaction_id
+SET p.status = 'PROCESSED'
+WHERE p.status <> 'PROCESSED';
+
+-- reconciliation requests whose GePG acknowledgement was never read (it came wrapped in <Gepg>): take the code from the saved answer
+UPDATE reconciliation_requests r
+JOIN message_logs m ON m.direction = 'GEPG_OUT' AND m.operation = 'reconciliation_request'
+  -- explicit collation: on MySQL 8 these tables can differ (utf8mb4_0900_ai_ci vs utf8mb4_general_ci)
+  AND m.request_body COLLATE utf8mb4_general_ci LIKE CONCAT('%<ReqId>', r.reconciliation_request_id COLLATE utf8mb4_general_ci, '</ReqId>%')
+  AND m.response_body LIKE '%<AckStsCode>%'
+SET r.status_code = REGEXP_SUBSTR(m.response_body, '(?<=<AckStsCode>)[0-9]+'),
+    r.status = IF(REGEXP_SUBSTR(m.response_body, '(?<=<AckStsCode>)[0-9]+') = '7101', 'PROCESSING', 'FAILED')
+WHERE r.status = 'PENDING' AND r.status_code IS NULL;
+
+-- payments saved without a control number take their bill's
+UPDATE payments p JOIN bills b ON b.bill_id COLLATE utf8mb4_general_ci = p.bill_id COLLATE utf8mb4_general_ci
+SET p.payment_control_number = b.payment_control_number
+WHERE (p.payment_control_number IS NULL OR p.payment_control_number = '') AND b.payment_control_number IS NOT NULL;
+
+-- a reconciliation result other than 7101 (e.g. 7321 "try later") used to be stored as COMPLETED
+UPDATE reconciliation_requests SET status = 'FAILED' WHERE status = 'COMPLETED' AND status_code IS NOT NULL AND status_code <> '7101';
 `;
 
 async function runMigrations() {

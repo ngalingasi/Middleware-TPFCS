@@ -7,8 +7,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import BillDocument from '../../components/gepg/print/BillDocument';
 import { billsApi } from '../../api/bills';
-import type { PrintBillDocument } from '../../types/gepg';
+import type { Payment, PrintBillDocument } from '../../types/gepg';
 import { gepgErrorMessage } from '../../utils/gepgError';
+import { formatDateTime } from '../../utils/format';
 
 export default function BillPrintPage() {
   const { billId } = useParams<{ billId: string }>();
@@ -19,6 +20,7 @@ export default function BillPrintPage() {
   const [doc, setDoc] = useState<PrintBillDocument | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [payments, setPayments] = useState<Payment[]>([]);
 
   useEffect(() => {
     if (!billId) return;
@@ -30,6 +32,15 @@ export default function BillPrintPage() {
       .catch((err) => setError(gepgErrorMessage(err, 'Could not load the document')))
       .finally(() => setLoading(false));
   }, [billId, type]);
+
+  // the bill document is the payment instruction; what was paid is shown here, each with its receipt
+  useEffect(() => {
+    if (!billId) return;
+    billsApi
+      .get(billId)
+      .then((res) => setPayments(res.data.data.payments ?? []))
+      .catch(() => setPayments([]));
+  }, [billId]);
 
   return (
     <div style={{ background: '#eee', minHeight: '100vh', padding: '12px' }}>
@@ -52,6 +63,32 @@ export default function BillPrintPage() {
           Print
         </button>
       </div>
+
+      {payments.length > 0 && (
+        <div className="no-print mx-auto mb-3 max-w-[190mm] rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900">
+          <p className="mb-1 font-medium">
+            {payments.length === 1 ? '1 payment received' : `${payments.length} payments received`} for this bill
+          </p>
+          <ul className="space-y-1">
+            {payments.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>
+                  {p.currency} {Number(p.paid_amount).toLocaleString()} on{' '}
+                  {formatDateTime(p.transaction_datetime)}
+                </span>
+                <span>
+                  via {p.psp_name || 'unknown PSP'}
+                  {p.used_payment_channel ? ` (${p.used_payment_channel})` : ''}
+                </span>
+                <span>receipt {p.pay_ref_id || p.transaction_id}</span>
+                <Link to={`/payments/${p.id}/receipt`} className="font-medium text-brand-600 hover:underline">
+                  Print receipt
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {loading && <p className="no-print text-center text-sm text-gray-600">Loading…</p>}
       {error && <p className="no-print mx-auto max-w-[190mm] rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}

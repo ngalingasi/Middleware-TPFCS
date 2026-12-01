@@ -75,6 +75,20 @@ async function post(row, url, secret, attempt) {
   }
 }
 
+// a payment is PROCESSED once its billing system has its payment.received event (push answered 2xx, or served by the pull feed)
+async function markPaymentsProcessed(rows) {
+  const ids = rows
+    .filter((r) => r.type === 'payment.received')
+    .map((r) => { try { return JSON.parse(r.payload).payment.transactionId; } catch (e) { return null; } })
+    .filter(Boolean);
+  if (ids.length === 0) return;
+  try {
+    await db.query("UPDATE payments SET status = 'PROCESSED' WHERE transaction_id IN (?) AND status <> 'PROCESSED'", [ids]);
+  } catch (error) {
+    console.error('Could not mark payments PROCESSED:', error.message);
+  }
+}
+
 async function attemptDelivery(row, system) {
   const attempt = row.attempts + 1;
   const secret = BillingSystem.secretOf(system);
@@ -92,6 +106,7 @@ async function attemptDelivery(row, system) {
          last_http_status = ?, last_error = NULL, next_attempt_at = NULL WHERE id = ?`,
       [attempt, result.status, row.id]
     );
+    await markPaymentsProcessed([row]);
   } else {
     // the last attempt is made at the deadline itself, and when that fails the event is DEAD
     const delay = BACKOFF_SECONDS[Math.min(attempt - 1, BACKOFF_SECONDS.length - 1)];
@@ -201,6 +216,7 @@ async function feed(systemId, after, limit) {
     `SELECT * FROM outbound_events WHERE billing_system_id = ? AND id > ? AND type <> 'system.test' ORDER BY id LIMIT ?`,
     [systemId, after, limit]
   );
+  await markPaymentsProcessed(rows);
   return { events: rows.map(envelope), nextCursor: rows.length ? String(rows[rows.length - 1].id) : String(after) };
 }
 

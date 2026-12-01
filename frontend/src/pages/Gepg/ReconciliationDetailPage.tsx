@@ -11,6 +11,8 @@ import ComponentCard from '../../components/common/ComponentCard';
 import Badge from '../../components/ui/badge/Badge';
 import { reconciliationApi } from '../../api/reconciliation';
 import type { ReconciliationRequestDetail, ReconciliationStatus } from '../../types/gepg';
+import { formatDate, formatDateTime } from '../../utils/format';
+import ControlNumber from '../../components/gepg/ControlNumber';
 
 const STATUS_COLOR: Record<ReconciliationStatus, 'success' | 'warning' | 'error' | 'primary'> = {
   PENDING: 'warning',
@@ -43,7 +45,7 @@ export default function ReconciliationDetailPage() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Badge color={STATUS_COLOR[request.status]}>{request.status}</Badge>
         <span className="text-sm text-gray-500 dark:text-gray-400">
-          Transaction date: <span className="font-medium text-gray-800 dark:text-white/90">{request.transaction_date}</span>
+          Transaction date: <span className="font-medium text-gray-800 dark:text-white/90">{formatDate(request.transaction_date)}</span>
         </span>
         {request.status_code && (
           <span className="text-sm text-gray-500 dark:text-gray-400">
@@ -88,14 +90,16 @@ export default function ReconciliationDetailPage() {
                       {t.sp_bill_id}
                     </Link>
                   </td>
-                  <td className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">{t.bill_control_number}</td>
+                  <td className="px-2 py-1.5 text-sm">
+                    <ControlNumber value={t.bill_control_number} billId={t.sp_bill_id} />
+                  </td>
                   <td className="px-2 py-1.5 text-sm font-medium text-gray-800 dark:text-white/90">
                     {t.currency} {Number(t.paid_amount ?? 0).toLocaleString()}
                   </td>
                   <td className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">{t.used_payment_channel}</td>
                   <td className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">{t.psp_name}</td>
                   <td className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">{t.depositor_name}</td>
-                  <td className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">{t.transaction_datetime}</td>
+                  <td className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">{formatDateTime(t.transaction_datetime)}</td>
                 </tr>
               ))}
             </tbody>

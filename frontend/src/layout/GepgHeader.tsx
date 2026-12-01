@@ -70,7 +70,14 @@ export default function GepgHeader() {
                   <p className="truncate text-xs text-gray-500 dark:text-gray-400">{user?.email}</p>
                 </div>
                 <Link
-                  to="/change-password"
+                  to="/profile"
+                  onClick={() => setMenuOpen(false)}
+                  className="block px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                >
+                  My profile
+                </Link>
+                <Link
+                  to="/profile?tab=password"
                   onClick={() => setMenuOpen(false)}
                   className="block px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
                 >

@@ -11,7 +11,10 @@ import ComponentCard from '../../components/common/ComponentCard';
 import Badge from '../../components/ui/badge/Badge';
 import Button from '../../components/ui/button/Button';
 import { paymentsApi } from '../../api/payments';
+import { paymentStatusColor, paymentStatusMeaning } from '../../utils/paymentStatus';
 import type { Payment } from '../../types/gepg';
+import { formatDateTime } from '../../utils/format';
+import ControlNumber from '../../components/gepg/ControlNumber';
 
 export default function PaymentDetailPage() {
   const { paymentId } = useParams<{ paymentId: string }>();
@@ -61,7 +64,7 @@ export default function PaymentDetailPage() {
               </div>
               <div>
                 <p className="text-gray-500 dark:text-gray-400">Control Number</p>
-                <p className="font-medium text-gray-800 dark:text-white/90">{payment.payment_control_number ?? '—'}</p>
+                <p><ControlNumber value={payment.payment_control_number} billId={payment.bill_id} /></p>
               </div>
               <div>
                 <p className="text-gray-500 dark:text-gray-400">Channel</p>
@@ -76,14 +79,15 @@ export default function PaymentDetailPage() {
               <div>
                 <p className="text-gray-500 dark:text-gray-400">Date/Time</p>
                 <p className="font-medium text-gray-800 dark:text-white/90">
-                  {new Date(payment.transaction_datetime).toLocaleString()}
+                  {formatDateTime(payment.transaction_datetime)}
                 </p>
               </div>
               <div>
                 <p className="text-gray-500 dark:text-gray-400">Status</p>
-                <Badge color={payment.status === 'ACKNOWLEDGED' ? 'success' : 'warning'} size="sm">
+                <Badge color={paymentStatusColor(payment.status)} size="sm">
                   {payment.status}
                 </Badge>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{paymentStatusMeaning(payment.status)}</p>
               </div>
             </div>
           </ComponentCard>

@@ -100,7 +100,7 @@ async function changePassword(req, res) {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      return res.status(400).json({ success: false, message: errors.array()[0].msg, errors: errors.array() });
     }
 
     const { currentPassword, newPassword } = req.body;
@@ -112,7 +112,8 @@ async function changePassword(req, res) {
 
     const isValidPassword = await bcrypt.compare(currentPassword, user.password);
     if (!isValidPassword) {
-      return res.status(401).json({ success: false, message: 'Current password is incorrect' });
+      // 400, not 401: the dashboard signs the user out on any 401
+      return res.status(400).json({ success: false, message: 'Current password is incorrect' });
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);

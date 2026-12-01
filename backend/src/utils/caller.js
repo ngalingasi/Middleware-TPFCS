@@ -35,10 +35,32 @@ function prepare(system, body, actor) {
     return { error: { code: '7242', message: 'custIdTyp must be 1 to 5 (1 NIN, 2 Zanzibar ID, 3 driving licence, 4 TIN, 5 any other ID)' } };
   }
   const custIdTyp = rawType || '5';
+
+  // BillPayOpt: 1 full, 2 partial (instalments), 3 exact, 4 any amount, 5 limited
+  const rawOpt = body.billPayOption === undefined || body.billPayOption === null || body.billPayOption === '' ? '' : String(body.billPayOption).trim();
+  if (rawOpt && !/^[1-5]$/.test(rawOpt)) {
+    return { error: { code: '7242', message: 'billPayOption must be 1 to 5 (1 full, 2 partial, 3 exact, 4 any amount, 5 limited)' } };
+  }
+  const billPayOption = Number(rawOpt || 1);
+
+  // MinPayAmt: the smallest instalment GePG will take (matters for partial, any amount and limited bills)
+  let minPayAmt = body.minPayAmt;
+  if (minPayAmt !== undefined && minPayAmt !== null && minPayAmt !== '') {
+    minPayAmt = Number(minPayAmt);
+    const billAmount = Number(body.billAmount);
+    if (!Number.isFinite(minPayAmt) || minPayAmt <= 0) {
+      return { error: { code: '7242', message: 'minPayAmt must be a number greater than zero' } };
+    }
+    if (Number.isFinite(billAmount) && minPayAmt > billAmount) {
+      return { error: { code: '7242', message: 'minPayAmt cannot be more than billAmount' } };
+    }
+  } else {
+    minPayAmt = undefined;
+  }
   const custTin = String(body.custTin || '').trim() || (custIdTyp === '4' ? String(body.payerId || '').trim() : '');
 
   if (!system) {
-    return { bill: { ...body, billId: ref, custAccnt, custIdTyp, custTin, generatedBy: actor } };
+    return { bill: { ...body, billId: ref, custAccnt, custIdTyp, custTin, billPayOption, minPayAmt, generatedBy: actor } };
   }
   if (!ref) {
     return { error: { code: '7227', message: 'Bill ID is required' } };
@@ -55,6 +77,8 @@ function prepare(system, body, actor) {
       custAccnt,
       custIdTyp,
       custTin,
+      billPayOption,
+      minPayAmt,
       billingSystemId: system.id,
       generatedBy: actor
     }

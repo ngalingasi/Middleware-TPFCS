@@ -4,6 +4,10 @@
 // └──────────────────────────────────────────────────────────────────────────┘
 
 const db = require('../config/database');
+const timezone = require('../utils/timezone');
+
+// transaction_date is a DATE: send it as YYYY-MM-DD, not as a midnight timestamp that JSON turns into the previous day in UTC
+const withDate = (row) => row && ({ ...row, transaction_date: row.transaction_date instanceof Date ? timezone.today(row.transaction_date) : row.transaction_date });
 
 class ReconciliationRequest {
   async create({ reconciliationRequestId, spCode, spSysId, transactionDate, reconciliationOption = null }) {
@@ -22,7 +26,7 @@ class ReconciliationRequest {
       'SELECT * FROM reconciliation_requests WHERE reconciliation_request_id = ?',
       [reconciliationRequestId]
     );
-    return rows.length > 0 ? rows[0] : null;
+    return rows.length > 0 ? withDate(rows[0]) : null;
   }
 
   async findAll(page = 1, limit = 20, filters = {}) {
@@ -48,7 +52,7 @@ class ReconciliationRequest {
     );
 
     return {
-      data: rows,
+      data: rows.map(withDate),
       pagination: {
         page,
         limit,

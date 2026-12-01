@@ -1986,7 +1986,7 @@
                         "used_payment_channel": "MB",
                         "psp_name": "Example Bank",
                         "payment_type": "OFFLINE",
-                        "status": "PENDING"
+                        "status": "ACKNOWLEDGED"
                       }
                     ],
                     "isPaid": false,
@@ -3159,7 +3159,7 @@
                       "used_payment_channel": "MB",
                       "psp_name": "Example Bank",
                       "payment_type": "OFFLINE",
-                      "status": "PENDING"
+                      "status": "ACKNOWLEDGED"
                     }
                   ],
                   "pagination": {
@@ -3311,7 +3311,7 @@
                     "used_payment_channel": "MB",
                     "psp_name": "Example Bank",
                     "payment_type": "OFFLINE",
-                    "status": "PENDING"
+                    "status": "ACKNOWLEDGED"
                   }
                 }
               }

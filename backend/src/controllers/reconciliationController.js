@@ -11,6 +11,7 @@ const { ACK, gepgError, ackCodeFor, httpStatusFor } = require('../utils/gepgErro
 const Payment = require('../models/Payment');
 const Bill = require('../models/Bill');
 const { validationResult } = require('express-validator');
+const { describeCode } = require('../utils/gepgCodes');
 
 // Same local ONLINE/OFFLINE approximation paymentController uses.
 const ONLINE_CHANNELS = new Set(['MC', 'VC', 'OT', 'AMEX', 'UPI']);
@@ -76,9 +77,18 @@ async function submitReconciliationRequest(req, res) {
     const response = await gepgClient.submitReconciliationRequestWithId(reqId, transactionDate);
 
     const ack = response.sucSpPmtReqAck;
-    if (ack) {
-      await ReconciliationRequest.markAcknowledged(reqId, ack.AckStsCode);
+    const code = ack ? String(ack.AckStsCode || '') : null;
+    if (code !== '7101') {
+      // refused (e.g. 7269) or no acknowledgement at all: GePG will not send a reconciliation response
+      await ReconciliationRequest.markFailed(reqId, code);
+      return res.status(422).json({
+        success: false,
+        code,
+        message: ack ? `GePG refused the reconciliation request: ${ack.AckStsDesc || describeCode(code) || code}` : 'GePG answered without an acknowledgement (sucSpPmtReqAck); see Logs > To GePG',
+        data: { reconciliationRequestId: reqId, ...response }
+      });
     }
+    await ReconciliationRequest.markAcknowledged(reqId, code);
 
     res.status(201).json({
       success: true,
@@ -131,6 +141,7 @@ async function handleReconciliationResponseWebhook(req, res) {
 
     await ReconciliationTransaction.createMany(reconciliationRequestId, transactions);
 
+    const paymentIds = [];
     if (String(batchHdr.PayStsCode) === '7101') {
       for (const t of rawTransactions) {
         const bill = await Bill.findById(t.BillId);
@@ -162,12 +173,19 @@ async function handleReconciliationResponseWebhook(req, res) {
           source: 'reconciliation'
         });
 
+        paymentIds.push(result.paymentId);
         if (!result.duplicate) {
           console.log(`Reconciliation: recovered missed payment ${t.TrxId} for bill ${t.BillId}`);
         }
       }
     }
-    await ReconciliationRequest.markCompleted(reconciliationRequestId, batchHdr.PayStsCode);
+    // only 7101 is a result; anything else (e.g. 7321 "try later") means GePG could not reconcile, so ask again later
+    if (String(batchHdr.PayStsCode) === '7101') {
+      await ReconciliationRequest.markCompleted(reconciliationRequestId, batchHdr.PayStsCode);
+    } else {
+      await ReconciliationRequest.markFailed(reconciliationRequestId, batchHdr.PayStsCode);
+    }
+    await Payment.acknowledgeMany(paymentIds);
 
     const ackXML = gepgClient.signedAcknowledgement({
       ackId: gepgClient.generateReqId(),

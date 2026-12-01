@@ -146,6 +146,13 @@ class GePGClient {
     }
   }
 
+  // GePG answers <Gepg><xxxAck>…</xxxAck><signature>…</signature></Gepg>; callers read response.xxxAck,
+  // so the <Gepg> wrapper is taken off here (the signature stays on as response.signature)
+  async parseResponse(xml) {
+    const parsed = await xmlBuilder.parseXML(xml);
+    return parsed && parsed.Gepg && typeof parsed.Gepg === 'object' ? parsed.Gepg : parsed;
+  }
+
   async submitBill(billData) {
     try {
       billData.spCode = this.spCode;
@@ -158,7 +165,7 @@ class GePGClient {
       const xmlMessage = xmlBuilder.buildBillSubmissionRequest(billData);
       const response = await this.sendRequest(this.endpoints.billSubmission, xmlMessage, true, settings.get('gepg_com'), 'bill_submission');
 
-      return await xmlBuilder.parseXML(response);
+      return await this.parseResponse(response);
 
     } catch (error) {
       throw new Error(`Bill submission failed: ${error.message}`);
@@ -177,7 +184,7 @@ class GePGClient {
       const xmlMessage = xmlBuilder.buildBillSubmissionRequest(billData);
       const response = await this.sendRequest(this.endpoints.billReuse, xmlMessage, true, settings.get('gepg_com_reuse'), 'bill_reuse');
 
-      return await xmlBuilder.parseXML(response);
+      return await this.parseResponse(response);
 
     } catch (error) {
       throw new Error(`Bill control number reuse failed: ${error.message}`);
@@ -195,7 +202,7 @@ class GePGClient {
       const xmlMessage = xmlBuilder.buildBillChangeRequest(billData);
       const response = await this.sendRequest(this.endpoints.billUpdate, xmlMessage, true, settings.get('gepg_com_change'), 'bill_change');
 
-      return await xmlBuilder.parseXML(response);
+      return await this.parseResponse(response);
 
     } catch (error) {
       throw new Error(`Bill update failed: ${error.message}`);
@@ -219,7 +226,7 @@ class GePGClient {
       const xmlMessage = xmlBuilder.buildBillCancellationRequest(data);
       const response = await this.sendRequest(this.endpoints.billCancellation, xmlMessage, true, settings.get('gepg_com'), 'bill_cancellation');
 
-      return await xmlBuilder.parseXML(response);
+      return await this.parseResponse(response);
 
     } catch (error) {
       throw new Error(`Bill cancellation failed: ${error.message}`);
@@ -243,7 +250,7 @@ class GePGClient {
       const xmlMessage = xmlBuilder.buildReconciliationRequest(data);
       const response = await this.sendRequest(this.endpoints.reconciliation, xmlMessage, true, settings.get('gepg_com'), 'reconciliation_request');
 
-      return await xmlBuilder.parseXML(response);
+      return await this.parseResponse(response);
 
     } catch (error) {
       throw new Error(`Reconciliation request failed: ${error.message}`);

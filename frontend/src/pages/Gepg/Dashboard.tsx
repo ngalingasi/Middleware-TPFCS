@@ -11,6 +11,7 @@ import ComponentCard from '../../components/common/ComponentCard';
 import Badge from '../../components/ui/badge/Badge';
 import { gepgDashboardApi } from '../../api/gepgDashboard';
 import type { DashboardData } from '../../types/gepg';
+import { formatDateTime } from '../../utils/format';
 
 function formatCurrency(value?: number) {
   const n = Number(value ?? 0);
@@ -97,7 +98,7 @@ export default function GepgDashboard() {
                       <td className="px-2 py-1.5 text-sm font-medium text-gray-800 dark:text-white/90">
                         {formatCurrency(p.paid_amount)}
                       </td>
-                      <td className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">{p.transaction_datetime}</td>
+                      <td className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">{formatDateTime(p.transaction_datetime)}</td>
                     </tr>
                   ))}
                 </tbody>

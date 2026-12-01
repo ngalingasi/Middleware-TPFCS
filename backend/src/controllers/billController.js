@@ -144,7 +144,8 @@ function actorName(req) {
 async function recordSubmissionAck(billId, response) {
   const ack = response && response.billSubReqAck;
   if (!ack) {
-    return { ok: true, code: null, description: null };
+    // never assume success: without GePG's acknowledgement we do not know what happened
+    return { ok: false, code: null, codes: [], description: 'GePG answered without an acknowledgement (billSubReqAck); see Logs > To GePG' };
   }
 
   const code = String(ack.AckStsCode || '');
@@ -247,7 +248,15 @@ async function cancelBill(req, res) {
     const response = await gepgClient.cancelBill(billId, reason, actorName(req));
     const canclRes = response.billCanclRes;
 
-    if (canclRes && canclRes.CanclSts !== 'GS') {
+    if (!canclRes) {
+      return res.status(502).json({
+        success: false,
+        message: 'GePG answered without a cancellation result (billCanclRes); the bill was not cancelled. See Logs > To GePG',
+        data: response
+      });
+    }
+
+    if (canclRes.CanclSts !== 'GS') {
       return res.status(502).json({
         success: false,
         code: canclRes.CanclStsCode,

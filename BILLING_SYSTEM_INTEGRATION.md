@@ -926,7 +926,7 @@ Response 200: The bill (trimmed)
         "used_payment_channel": "MB",
         "psp_name": "Example Bank",
         "payment_type": "OFFLINE",
-        "status": "PENDING"
+        "status": "ACKNOWLEDGED"
       }
     ],
     "isPaid": false,
@@ -1390,7 +1390,7 @@ Response 200: A page of payments (trimmed)
       "used_payment_channel": "MB",
       "psp_name": "Example Bank",
       "payment_type": "OFFLINE",
-      "status": "PENDING"
+      "status": "ACKNOWLEDGED"
     }
   ],
   "pagination": {
@@ -1455,7 +1455,7 @@ Response 200: The payment (trimmed)
     "used_payment_channel": "MB",
     "psp_name": "Example Bank",
     "payment_type": "OFFLINE",
-    "status": "PENDING"
+    "status": "ACKNOWLEDGED"
   }
 }
 ```

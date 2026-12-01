@@ -20,6 +20,11 @@ import GepgDatePicker from '../../components/form/GepgDatePicker';
 import { toast } from '../../components/tpfcs/Toast';
 import { useGepgCodes } from '../../hooks/useGepgCodes';
 import { gepgErrorMessage } from '../../utils/gepgError';
+import RowActions from '../../components/common/RowActions';
+import { paymentStatusColor, paymentStatusMeaning } from '../../utils/paymentStatus';
+import { formatDate, formatDateTime } from '../../utils/format';
+import ControlNumber from '../../components/gepg/ControlNumber';
+import { payOptionLabel } from '../../utils/payOption';
 
 const STATUS_COLOR: Record<BillStatus, 'success' | 'warning' | 'error' | 'primary' | 'light'> = {
   PENDING: 'warning',
@@ -194,7 +199,7 @@ export default function BillDetailPage() {
         )}
         {bill.payment_control_number && (
           <span className="text-sm text-gray-500 dark:text-gray-400">
-            Control No. <span className="font-medium text-gray-800 dark:text-white/90">{bill.payment_control_number}</span>
+            Control No. <ControlNumber value={bill.payment_control_number} billId={bill.bill_id} />
           </span>
         )}
         <div className="ml-auto flex gap-2">
@@ -261,6 +266,64 @@ export default function BillDetailPage() {
               </table>
             </div>
           </ComponentCard>
+
+          {(bill.payments ?? []).length > 0 && (
+            <ComponentCard title="Payments" desc="As reported by GePG in the payment notification">
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead>
+                    <tr className="bg-gray-100 dark:bg-white/[0.05]">
+                      <th className="px-2 py-1.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Receipt No</th>
+                      <th className="px-2 py-1.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Paid On</th>
+                      <th className="px-2 py-1.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Amount</th>
+                      <th className="px-2 py-1.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Paid Via</th>
+                      <th className="px-2 py-1.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">PSP Ref</th>
+                      <th className="px-2 py-1.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Status</th>
+                      <th className="px-2 py-1.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300"><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                    {(bill.payments ?? []).map((p) => (
+                      <tr key={p.id} className="odd:bg-white even:bg-gray-50 dark:odd:bg-transparent dark:even:bg-white/[0.03]">
+                        <td className="px-2 py-1.5 text-sm">
+                          <Link to={`/payments/${p.id}`} className="text-brand-600 hover:underline dark:text-brand-400">
+                            {p.pay_ref_id || p.transaction_id}
+                          </Link>
+                          {p.payer_name && <div className="text-xs text-gray-500 dark:text-gray-400">{p.payer_name}</div>}
+                        </td>
+                        <td className="px-2 py-1.5 text-sm text-gray-700 dark:text-gray-300">
+                          {formatDateTime(p.transaction_datetime)}
+                        </td>
+                        <td className="px-2 py-1.5 text-sm font-medium text-gray-800 dark:text-white/90">
+                          {p.currency} {Number(p.paid_amount).toLocaleString()}
+                        </td>
+                        <td className="px-2 py-1.5 text-sm text-gray-700 dark:text-gray-300">
+                          {p.psp_name || '—'}
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            {[p.used_payment_channel, p.payment_type].filter(Boolean).join(' · ')}
+                          </div>
+                        </td>
+                        <td className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">{p.psp_receipt_number || '—'}</td>
+                        <td className="px-2 py-1.5" title={paymentStatusMeaning(p.status)}>
+                          <Badge color={paymentStatusColor(p.status)} size="sm">
+                            {p.status}
+                          </Badge>
+                        </td>
+                        <td className="px-2 py-1.5 text-right">
+                          <RowActions
+                            actions={[
+                              { label: 'View payment', onClick: () => navigate(`/payments/${p.id}`) },
+                              { label: 'Print receipt', onClick: () => navigate(`/payments/${p.id}/receipt`) },
+                            ]}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </ComponentCard>
+          )}
 
           {(bill.transaction_status || bill.transaction_status_code) && (
             <ComponentCard title="GePG Transaction Status" desc="Latest status code returned by GePG">
@@ -338,9 +401,20 @@ export default function BillDetailPage() {
                 </>
               )}
               <div className="flex justify-between border-t border-gray-100 pt-3 dark:border-gray-800">
+                <span className="text-gray-500 dark:text-gray-400">Payment Option</span>
+                <span className="font-medium text-gray-800 dark:text-white/90">
+                  {payOptionLabel(bill.bill_pay_option)}
+                  {bill.min_pay_amt ? ` (min ${Number(bill.min_pay_amt).toLocaleString()})` : ''}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500 dark:text-gray-400">Bill Date</span>
+                <span className="font-medium text-gray-800 dark:text-white/90">{formatDateTime(bill.created_at)}</span>
+              </div>
+              <div className="flex justify-between">
                 <span className="text-gray-500 dark:text-gray-400">Expiry Date</span>
                 <span className="font-medium text-gray-800 dark:text-white/90">
-                  {new Date(bill.bill_expiry_date).toLocaleDateString()}
+                  {formatDateTime(bill.bill_expiry_date)}
                 </span>
               </div>
             </div>
@@ -355,7 +429,7 @@ export default function BillDetailPage() {
       >
         <h4 className="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">Extend Expiry</h4>
         <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-          Current expiry: {new Date(bill.bill_expiry_date).toLocaleDateString()}. The control number stays the same.
+          Current expiry: {formatDateTime(bill.bill_expiry_date)}. The control number stays the same.
         </p>
         <div className="space-y-4">
           <div>

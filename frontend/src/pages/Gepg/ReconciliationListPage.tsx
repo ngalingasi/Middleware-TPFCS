@@ -4,7 +4,7 @@
 // └──────────────────────────────────────────────────────────────────────────┘
 
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import PageMeta from '../../components/common/PageMeta';
 import Badge from '../../components/ui/badge/Badge';
@@ -17,6 +17,10 @@ import GepgDatePicker from '../../components/form/GepgDatePicker';
 import { reconciliationApi } from '../../api/reconciliation';
 import type { GepgPagination, ReconciliationRequest, ReconciliationStatus } from '../../types/gepg';
 import { toast } from '../../components/tpfcs/Toast';
+import { useGepgCodes } from '../../hooks/useGepgCodes';
+import { formatDate } from '../../utils/format';
+import { gepgErrorMessage } from '../../utils/gepgError';
+import RowActions from '../../components/common/RowActions';
 
 const STATUS_COLOR: Record<ReconciliationStatus, 'success' | 'warning' | 'error' | 'primary'> = {
   PENDING: 'warning',
@@ -26,6 +30,8 @@ const STATUS_COLOR: Record<ReconciliationStatus, 'success' | 'warning' | 'error'
 };
 
 export default function ReconciliationListPage() {
+  const describeCode = useGepgCodes();
+  const navigate = useNavigate();
   const newRequestModal = useModal();
   const [requests, setRequests] = useState<ReconciliationRequest[]>([]);
   const [pagination, setPagination] = useState<GepgPagination | null>(null);
@@ -48,6 +54,20 @@ export default function ReconciliationListPage() {
 
   useEffect(load, [page]);
 
+  // GePG answered "try later" (7321) or refused: send the same date again as a new request
+  const requestAgain = async (date: string) => {
+    setSubmitting(true);
+    try {
+      await reconciliationApi.submitRequest(date);
+      toast.success('Reconciliation requested again', `For ${formatDate(date)}. GePG sends the result to the callback URL.`);
+    } catch (err) {
+      toast.error('GePG did not accept the request', gepgErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+      load();
+    }
+  };
+
   const handleSubmitRequest = async () => {
     if (!transactionDate) {
       toast.error('Please select a transaction date');
@@ -62,6 +82,7 @@ export default function ReconciliationListPage() {
       load();
     } catch (err: any) {
       toast.error('Failed to submit request', err?.response?.data?.message ?? 'Unknown error');
+      load(); // a refused request is still listed, as FAILED with GePG's code
     } finally {
       setSubmitting(false);
     }
@@ -91,19 +112,20 @@ export default function ReconciliationListPage() {
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Transaction Date</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Status</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Status Code</th>
+                <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {loading && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={5} className="px-4 py-4 text-center text-sm text-gray-400">
                     Loading…
                   </td>
                 </tr>
               )}
               {!loading && requests.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={5} className="px-4 py-4 text-center text-sm text-gray-400">
                     No reconciliation requests yet
                   </td>
                 </tr>
@@ -118,13 +140,29 @@ export default function ReconciliationListPage() {
                       {r.reconciliation_request_id}
                     </Link>
                   </td>
-                  <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{r.transaction_date}</td>
+                  <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">{formatDate(r.transaction_date)}</td>
                   <td className="px-3 py-2">
                     <Badge color={STATUS_COLOR[r.status]} size="sm">
                       {r.status}
                     </Badge>
                   </td>
-                  <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{r.status_code ?? '—'}</td>
+                  <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                    {r.status_code ?? '—'}
+                    {r.status_code && describeCode(r.status_code) && <div className="text-xs">{describeCode(r.status_code)}</div>}
+                  </td>
+                  <td className="px-3 py-2 text-right">
+                    <RowActions
+                      actions={[
+                        { label: 'View', onClick: () => navigate(`/reconciliation/${r.reconciliation_request_id}`) },
+                        {
+                          label: 'Request again',
+                          onClick: () => requestAgain(r.transaction_date),
+                          hidden: r.status !== 'FAILED',
+                          disabled: submitting,
+                        },
+                      ]}
+                    />
+                  </td>
                 </tr>
               ))}
             </tbody>

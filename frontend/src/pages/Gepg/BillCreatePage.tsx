@@ -18,6 +18,7 @@ import { gfsCodesApi } from '../../api/gfsCodes';
 import type { CreateBillPayload, GfsCodeRecord } from '../../types/gepg';
 import { toast } from '../../components/tpfcs/Toast';
 import { gepgErrorMessage } from '../../utils/gepgError';
+import { PAY_OPTIONS, USES_MIN_PAY } from '../../utils/payOption';
 
 interface ItemRow {
   uid: number; // stable identity for React's key - array index isn't
@@ -80,6 +81,8 @@ export default function BillCreatePage() {
   const [billDescription, setBillDescription] = useState('');
   const [billExpiryDate, setBillExpiryDate] = useState('');
   const [currency, setCurrency] = useState('TZS');
+  const [billPayOption, setBillPayOption] = useState('1');
+  const [minPayAmt, setMinPayAmt] = useState('');
 
   const nextUid = useRef(1);
   const emptyItem = (index: number, forBill: string): ItemRow => ({
@@ -141,6 +144,12 @@ export default function BillCreatePage() {
       return;
     }
 
+    const minPay = USES_MIN_PAY.has(billPayOption) && minPayAmt.trim() ? Number(minPayAmt) : undefined;
+    if (minPay !== undefined && (!Number.isFinite(minPay) || minPay <= 0 || minPay > totalAmount)) {
+      toast.error('Invalid minimum payment', 'It must be above zero and not more than the bill total.');
+      return;
+    }
+
     const payload: CreateBillPayload = {
       billId,
       billAmount: totalAmount,
@@ -154,6 +163,8 @@ export default function BillCreatePage() {
       payerEmail: payerEmail || undefined,
       billDescription: billDescription || undefined,
       currency,
+      billPayOption: Number(billPayOption),
+      minPayAmt: minPay,
       items: items.map((it) => ({
         billItemRef: it.billItemRef,
         billItemAmount: parseFloat(it.billItemAmount),
@@ -211,6 +222,24 @@ export default function BillCreatePage() {
               <Label>Description</Label>
               <Input value={billDescription} onChange={(e) => setBillDescription(e.target.value)} placeholder="Optional" />
             </div>
+            <div>
+              <Label>Payment option</Label>
+              <select className={selectClass} value={billPayOption} onChange={(e) => setBillPayOption(e.target.value)}>
+                {PAY_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-400">{PAY_OPTIONS.find((o) => o.value === billPayOption)?.hint}</p>
+            </div>
+            {USES_MIN_PAY.has(billPayOption) && (
+              <div>
+                <Label>Minimum payment</Label>
+                <Input type="number" min="0.01" step={0.01} value={minPayAmt} onChange={(e) => setMinPayAmt(e.target.value)} placeholder="Optional" />
+                <p className="mt-1 text-xs text-gray-400">The smallest instalment GePG will accept. Leave empty for no minimum.</p>
+              </div>
+            )}
           </div>
         </ComponentCard>
 
