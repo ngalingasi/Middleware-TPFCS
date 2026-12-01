@@ -169,7 +169,7 @@ async function handleReconciliationResponseWebhook(req, res) {
     }
     await ReconciliationRequest.markCompleted(reconciliationRequestId, batchHdr.PayStsCode);
 
-    const ackXML = xmlBuilder.buildAcknowledgement({
+    const ackXML = gepgClient.signedAcknowledgement({
       ackId: gepgClient.generateReqId(),
       referenceId: batchHdr.ResId,
       statusCode: '7101',
@@ -183,7 +183,7 @@ async function handleReconciliationResponseWebhook(req, res) {
     if (ackCode === ACK.INVALID_SIGNATURE || ackCode === ACK.SIGNATURE_CONFIG) {
       console.warn(`Rejected inbound GePG message (${ackCode}): ${error.message}`);
     }
-    const ackXML = xmlBuilder.buildAcknowledgement({
+    const ackXML = gepgClient.signedAcknowledgement({
       ackId: gepgClient.generateReqId(),
       referenceId: reconcResp && reconcResp.BatchHdr ? reconcResp.BatchHdr.ResId : '',
       statusCode: ackCode,

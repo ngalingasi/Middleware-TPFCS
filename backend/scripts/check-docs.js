@@ -107,7 +107,8 @@ callbackDocs.callbacks.forEach((c) => check(`callback ${c.path} is a real POST r
       check(`callback sample ${smp.id} is readable ${c.root} XML`, root === c.root, `root is ${root}`);
     }
     const sevenOneOhOne = c.answers.find((a) => a.statusCode === '7101');
-    check(`callback ${c.id} documents its 7101 answer as an ${c.ackType}`, !!sevenOneOhOne && sevenOneOhOne.xml.startsWith(`<${c.ackType}>`) && sevenOneOhOne.httpStatus === 200);
+    // GePG only accepts a signed answer: <Gepg><ackType>…</ackType><signature>…</signature></Gepg>
+    check(`callback ${c.id} documents its 7101 answer as a signed ${c.ackType}`, !!sevenOneOhOne && sevenOneOhOne.xml.startsWith(`<Gepg><${c.ackType}>`) && /<signature>[^<]+<\/signature><\/Gepg>$/.test(sevenOneOhOne.xml) && sevenOneOhOne.httpStatus === 200);
   }
   const gepgFiles = Object.fromEntries(files(docs).filter((f) => f.audience === 'gepg').map((f) => [f.id, f]));
   const gp = JSON.parse(gepgFiles['gepg-postman'].content);

@@ -227,7 +227,8 @@ function envelope(xml, signature = PLACEHOLDER) {
 
 // the bridge's answer for a code, built by the real acknowledgement code
 function ackFor(callback, statusCode) {
-  const xml = xmlBuilder.buildAcknowledgement({ ackId: ACK_ID, referenceId: callback.ackRefValue, statusCode, type: callback.ackType });
+  // signed with the institution's key, in the same <Gepg> envelope GePG uses
+  const xml = `<Gepg>${xmlBuilder.buildAcknowledgement({ ackId: ACK_ID, referenceId: callback.ackRefValue, statusCode, type: callback.ackType })}<signature>${PLACEHOLDER}</signature></Gepg>`;
   return { statusCode, httpStatus: statusCode === ACK.OK ? 200 : httpStatusFor(statusCode), xml };
 }
 

@@ -71,6 +71,19 @@ class GePGClient {
     };
   }
 
+  // Our answer to a GePG callback. GePG only accepts it signed, in the same envelope as every
+  // other message: <Gepg><billSubResAck>…</billSubResAck><signature>…</signature></Gepg>.
+  // If no signing key is installed the answer still goes out (unsigned) so GePG at least gets one.
+  signedAcknowledgement(params) {
+    const ack = xmlBuilder.buildAcknowledgement(params);
+    try {
+      return digitalSignature.createSignedEnvelope(ack, this.signingKey, this.signingPassword);
+    } catch (error) {
+      console.error(`Could not sign the ${params.type} for GePG, sending it unsigned:`, error.message);
+      return `<Gepg>${ack}</Gepg>`;
+    }
+  }
+
   // Generate a fresh Service Provider request identification number
   generateReqId() {
     return `${this.spCode}${Date.now()}`;

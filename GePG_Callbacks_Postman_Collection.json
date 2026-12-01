@@ -122,7 +122,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7101</AckStsCode></billSubResAck>"
+              "body": "<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7101</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7303 The signature is missing or does not match. Nothing was recorded.",
@@ -166,7 +166,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7303</AckStsCode></billSubResAck>"
+              "body": "<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7303</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7242 The XML could not be read, or it is not the expected message. Nothing was recorded.",
@@ -210,7 +210,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7242</AckStsCode></billSubResAck>"
+              "body": "<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7242</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7304 The bridge cannot find GePG's public certificate. This is the institution's fault, not the message's.",
@@ -254,7 +254,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7304</AckStsCode></billSubResAck>"
+              "body": "<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7304</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7317 The message was valid but the bridge failed while recording it (for example, the bill is unknown). GePG should send it again later.",
@@ -298,7 +298,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7317</AckStsCode></billSubResAck>"
+              "body": "<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7317</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>"
             }
           ]
         },
@@ -389,7 +389,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7101</AckStsCode></billSubResAck>"
+              "body": "<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7101</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7303 The signature is missing or does not match. Nothing was recorded.",
@@ -433,7 +433,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7303</AckStsCode></billSubResAck>"
+              "body": "<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7303</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7242 The XML could not be read, or it is not the expected message. Nothing was recorded.",
@@ -477,7 +477,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7242</AckStsCode></billSubResAck>"
+              "body": "<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7242</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7304 The bridge cannot find GePG's public certificate. This is the institution's fault, not the message's.",
@@ -521,7 +521,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7304</AckStsCode></billSubResAck>"
+              "body": "<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7304</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7317 The message was valid but the bridge failed while recording it (for example, the bill is unknown). GePG should send it again later.",
@@ -565,7 +565,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7317</AckStsCode></billSubResAck>"
+              "body": "<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7317</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>"
             }
           ]
         }
@@ -662,7 +662,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7101</AckStsCode></pmtSpNtfReqAck>"
+              "body": "<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7101</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7303 The signature is missing or does not match. Nothing was recorded.",
@@ -706,7 +706,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7303</AckStsCode></pmtSpNtfReqAck>"
+              "body": "<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7303</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7242 The XML could not be read, or it is not the expected message. Nothing was recorded.",
@@ -750,7 +750,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7242</AckStsCode></pmtSpNtfReqAck>"
+              "body": "<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7242</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7304 The bridge cannot find GePG's public certificate. This is the institution's fault, not the message's.",
@@ -794,7 +794,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7304</AckStsCode></pmtSpNtfReqAck>"
+              "body": "<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7304</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7317 The message was valid but the bridge failed while recording it (for example, the bill is unknown). GePG should send it again later.",
@@ -838,7 +838,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7317</AckStsCode></pmtSpNtfReqAck>"
+              "body": "<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7317</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>"
             }
           ]
         },
@@ -929,7 +929,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7101</AckStsCode></pmtSpNtfReqAck>"
+              "body": "<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7101</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7303 The signature is missing or does not match. Nothing was recorded.",
@@ -973,7 +973,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7303</AckStsCode></pmtSpNtfReqAck>"
+              "body": "<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7303</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7242 The XML could not be read, or it is not the expected message. Nothing was recorded.",
@@ -1017,7 +1017,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7242</AckStsCode></pmtSpNtfReqAck>"
+              "body": "<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7242</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7304 The bridge cannot find GePG's public certificate. This is the institution's fault, not the message's.",
@@ -1061,7 +1061,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7304</AckStsCode></pmtSpNtfReqAck>"
+              "body": "<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7304</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7317 The message was valid but the bridge failed while recording it (for example, the bill is unknown). GePG should send it again later.",
@@ -1105,7 +1105,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7317</AckStsCode></pmtSpNtfReqAck>"
+              "body": "<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7317</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>"
             }
           ]
         }
@@ -1202,7 +1202,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7101</AckStsCode></sucSpPmtResAck>"
+              "body": "<Gepg><sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7101</AckStsCode></sucSpPmtResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7303 The signature is missing or does not match. Nothing was recorded.",
@@ -1246,7 +1246,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7303</AckStsCode></sucSpPmtResAck>"
+              "body": "<Gepg><sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7303</AckStsCode></sucSpPmtResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7242 The XML could not be read, or it is not the expected message. Nothing was recorded.",
@@ -1290,7 +1290,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7242</AckStsCode></sucSpPmtResAck>"
+              "body": "<Gepg><sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7242</AckStsCode></sucSpPmtResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7304 The bridge cannot find GePG's public certificate. This is the institution's fault, not the message's.",
@@ -1334,7 +1334,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7304</AckStsCode></sucSpPmtResAck>"
+              "body": "<Gepg><sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7304</AckStsCode></sucSpPmtResAck><signature>SignatureGoesHere</signature></Gepg>"
             },
             {
               "name": "7317 The message was valid but the bridge failed while recording it (for example, the bill is unknown). GePG should send it again later.",
@@ -1378,7 +1378,7 @@
                   "value": "application/xml"
                 }
               ],
-              "body": "<sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7317</AckStsCode></sucSpPmtResAck>"
+              "body": "<Gepg><sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7317</AckStsCode></sucSpPmtResAck><signature>SignatureGoesHere</signature></Gepg>"
             }
           ]
         }

@@ -57,7 +57,7 @@ async function handlePaymentNotification(req, res) {
       await Payment.create(paymentData);
     }
 
-    const ackXML = xmlBuilder.buildAcknowledgement({
+    const ackXML = gepgClient.signedAcknowledgement({
       ackId: gepgClient.generateReqId(),
       referenceId: pmtReq.PmtHdr.ReqId,
       statusCode: '7101',
@@ -71,7 +71,7 @@ async function handlePaymentNotification(req, res) {
     if (ackCode === ACK.INVALID_SIGNATURE || ackCode === ACK.SIGNATURE_CONFIG) {
       console.warn(`Rejected inbound GePG message (${ackCode}): ${error.message}`);
     }
-    const ackXML = xmlBuilder.buildAcknowledgement({
+    const ackXML = gepgClient.signedAcknowledgement({
       ackId: gepgClient.generateReqId(),
       referenceId: pmtReq && pmtReq.PmtHdr ? pmtReq.PmtHdr.ReqId : '',
       statusCode: ackCode,

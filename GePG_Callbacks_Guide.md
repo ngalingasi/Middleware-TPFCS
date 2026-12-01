@@ -111,31 +111,31 @@ The answer repeats the ResId (or ReqId) of the message it replies to, and carrie
 **7101** (HTTP 200):
 
 ```xml
-<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7101</AckStsCode></billSubResAck>
+<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7101</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7303** (HTTP 400):
 
 ```xml
-<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7303</AckStsCode></billSubResAck>
+<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7303</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7242** (HTTP 400):
 
 ```xml
-<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7242</AckStsCode></billSubResAck>
+<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7242</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7304** (HTTP 400):
 
 ```xml
-<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7304</AckStsCode></billSubResAck>
+<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7304</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7317** (HTTP 500):
 
 ```xml
-<billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7317</AckStsCode></billSubResAck>
+<Gepg><billSubResAck><AckId>SP0231763373731500</AckId><ResId>GW20261117100211</ResId><AckStsCode>7317</AckStsCode></billSubResAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 ## 4. Payment notification
@@ -273,31 +273,31 @@ The answer repeats the ReqId (or ReqId) of the message it replies to, and carrie
 **7101** (HTTP 200):
 
 ```xml
-<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7101</AckStsCode></pmtSpNtfReqAck>
+<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7101</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7303** (HTTP 400):
 
 ```xml
-<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7303</AckStsCode></pmtSpNtfReqAck>
+<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7303</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7242** (HTTP 400):
 
 ```xml
-<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7242</AckStsCode></pmtSpNtfReqAck>
+<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7242</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7304** (HTTP 400):
 
 ```xml
-<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7304</AckStsCode></pmtSpNtfReqAck>
+<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7304</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7317** (HTTP 500):
 
 ```xml
-<pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7317</AckStsCode></pmtSpNtfReqAck>
+<Gepg><pmtSpNtfReqAck><AckId>SP0231763373731500</AckId><ReqId>100000-2835934-85-23458343</ReqId><AckStsCode>7317</AckStsCode></pmtSpNtfReqAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 ## 5. Successful payments summary (reconciliation response)
@@ -371,31 +371,31 @@ The answer repeats the ResId (or ReqId) of the message it replies to, and carrie
 **7101** (HTTP 200):
 
 ```xml
-<sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7101</AckStsCode></sucSpPmtResAck>
+<Gepg><sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7101</AckStsCode></sucSpPmtResAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7303** (HTTP 400):
 
 ```xml
-<sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7303</AckStsCode></sucSpPmtResAck>
+<Gepg><sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7303</AckStsCode></sucSpPmtResAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7242** (HTTP 400):
 
 ```xml
-<sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7242</AckStsCode></sucSpPmtResAck>
+<Gepg><sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7242</AckStsCode></sucSpPmtResAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7304** (HTTP 400):
 
 ```xml
-<sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7304</AckStsCode></sucSpPmtResAck>
+<Gepg><sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7304</AckStsCode></sucSpPmtResAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 **7317** (HTTP 500):
 
 ```xml
-<sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7317</AckStsCode></sucSpPmtResAck>
+<Gepg><sucSpPmtResAck><AckId>SP0231763373731500</AckId><ResId>4747a838-67b7-11eb-ae93</ResId><AckStsCode>7317</AckStsCode></sucSpPmtResAck><signature>SignatureGoesHere</signature></Gepg>
 ```
 
 ## Testing the callbacks yourself

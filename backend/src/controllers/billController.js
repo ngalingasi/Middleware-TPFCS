@@ -576,7 +576,7 @@ async function handleBillResponseWebhook(req, res) {
       });
     }
 
-    const ackXML = xmlBuilder.buildAcknowledgement({
+    const ackXML = gepgClient.signedAcknowledgement({
       ackId: gepgClient.generateReqId(),
       referenceId: billResp.BillHdr.ResId,
       statusCode: '7101',
@@ -590,7 +590,7 @@ async function handleBillResponseWebhook(req, res) {
     if (ackCode === ACK.INVALID_SIGNATURE || ackCode === ACK.SIGNATURE_CONFIG) {
       console.warn(`Rejected inbound GePG message (${ackCode}): ${error.message}`);
     }
-    const ackXML = xmlBuilder.buildAcknowledgement({
+    const ackXML = gepgClient.signedAcknowledgement({
       ackId: gepgClient.generateReqId(),
       referenceId: billResp && billResp.BillHdr ? billResp.BillHdr.ResId : '',
       statusCode: ackCode,
