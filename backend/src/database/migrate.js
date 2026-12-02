@@ -550,6 +550,61 @@ CREATE TABLE IF NOT EXISTS digest_deliveries (
   INDEX idx_digest_delivery_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- messages the bridge sends to payers (the control number by SMS); the phone is stored masked
+ALTER TABLE bills ADD COLUMN IF NOT EXISTS payer_sms_sent_at DATETIME NULL AFTER origin;
+CREATE TABLE IF NOT EXISTS payer_messages (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  bill_id VARCHAR(100) NOT NULL,
+  channel VARCHAR(10) NOT NULL DEFAULT 'sms',
+  phone_masked VARCHAR(20) NULL,
+  status VARCHAR(10) NOT NULL,
+  error VARCHAR(500) NULL,
+  message TEXT NULL,
+  trigger_kind VARCHAR(10) NOT NULL DEFAULT 'auto',
+  created_by VARCHAR(100) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_payer_msg_bill (bill_id),
+  INDEX idx_payer_msg_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- automatic reconciliation and alerts: one settings row
+CREATE TABLE IF NOT EXISTS automation_settings (
+  id TINYINT PRIMARY KEY,
+  auto_recon_enabled TINYINT(1) NOT NULL DEFAULT 0,
+  auto_recon_time CHAR(5) NOT NULL DEFAULT '06:30',
+  auto_recon_retry_minutes INT NOT NULL DEFAULT 30,
+  auto_recon_max_tries INT NOT NULL DEFAULT 8,
+  alerts_enabled TINYINT(1) NOT NULL DEFAULT 0,
+  alert_gepg TINYINT(1) NOT NULL DEFAULT 1,
+  alert_events TINYINT(1) NOT NULL DEFAULT 1,
+  alert_recon TINYINT(1) NOT NULL DEFAULT 1,
+  alert_cert TINYINT(1) NOT NULL DEFAULT 1,
+  alert_cert_days INT NOT NULL DEFAULT 30,
+  updated_by VARCHAR(100) NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO automation_settings (id) VALUES (1);
+
+ALTER TABLE reconciliation_requests ADD COLUMN IF NOT EXISTS auto TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE reconciliation_requests ADD COLUMN IF NOT EXISTS differences INT NULL;
+ALTER TABLE digest_recipients ADD COLUMN IF NOT EXISTS send_alerts TINYINT(1) NOT NULL DEFAULT 0 AFTER send_sms;
+
+-- problems the bridge noticed: open until the cause goes away, or staff dismiss them
+CREATE TABLE IF NOT EXISTS alerts (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  alert_key VARCHAR(100) NOT NULL,
+  severity VARCHAR(10) NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  detail TEXT NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'open',
+  opened_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  last_notified_at DATETIME NULL,
+  notify_count INT NOT NULL DEFAULT 0,
+  resolved_at DATETIME NULL,
+  INDEX idx_alert_key (alert_key, status),
+  INDEX idx_alert_status (status, opened_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- a reconciliation result other than 7101 (e.g. 7321 "try later") used to be stored as COMPLETED
 UPDATE reconciliation_requests SET status = 'FAILED' WHERE status = 'COMPLETED' AND status_code IS NOT NULL AND status_code <> '7101';
 `;

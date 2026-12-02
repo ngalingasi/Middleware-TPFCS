@@ -37,6 +37,11 @@ const GROUPS = [
     critical: true
   },
   {
+    id: 'messages',
+    title: 'Messages to payers',
+    description: 'Text messages the bridge sends to the people who owe a bill. Off until you switch it on; each message costs SMS credit.'
+  },
+  {
     id: 'logs',
     title: 'Log retention',
     description: 'How long the database keeps logs. Older rows are deleted once a day.'
@@ -224,6 +229,39 @@ const FIELDS = [
   }))
 ];
 
+const PAYER_SMS_PLACEHOLDERS = ['payer_name', 'first_name', 'control_number', 'amount', 'expiry', 'description', 'bill_ref', 'institution'];
+
+FIELDS.push(
+  {
+    key: 'payer_sms_enabled', group: 'messages', env: ['PAYER_SMS_ENABLED'], default: 'no',
+    label: 'Send the control number to the payer by SMS', abbr: 'Payer SMS',
+    meaning: 'When GePG approves a bill and the bill has a valid payer phone number, the payer is sent their control number and how to pay. Bills without a phone number are skipped. Costs SMS credit per message.',
+    example: 'no', providedBy: 'You', input: 'select',
+    options: [{ value: 'no', label: 'No - do not send' }, { value: 'yes', label: 'Yes - send when a bill is approved' }],
+    affects: 'every bill GePG approves from now on'
+  },
+  {
+    key: 'payer_sms_template', group: 'messages', env: ['PAYER_SMS_TEMPLATE'],
+    default: 'Control No {{control_number}}: pay {{amount}} by {{expiry}} at any bank, mobile money or agent. {{institution}}',
+    label: 'SMS text', abbr: 'Payer SMS text',
+    meaning: `The message sent to the payer. You can use ${PAYER_SMS_PLACEHOLDERS.map((k) => `{{${k}}}`).join(', ')}. One SMS holds 160 characters, so keep it short.`,
+    example: 'Control No {{control_number}}: pay {{amount}} by {{expiry}} at any bank, mobile money or agent. {{institution}}',
+    providedBy: 'You', input: 'text', max: 320,
+    validate: (v) => {
+      const unknown = [...v.matchAll(/\{\{\s*([a-z_]+)\s*\}\}/gi)].map((m) => m[1].toLowerCase()).filter((k) => !PAYER_SMS_PLACEHOLDERS.includes(k));
+      return unknown.length ? `Unknown placeholder: {{${unknown[0]}}}` : null;
+    },
+    affects: 'the payer SMS'
+  },
+  {
+    key: 'payer_sms_daily_limit', group: 'messages', env: ['PAYER_SMS_DAILY_LIMIT'], default: '500',
+    label: 'Most SMS per day', abbr: 'Daily limit',
+    meaning: 'A safety limit on payer messages in one day. Above it, nothing more is sent until tomorrow, so a bulk upload cannot use up your SMS credit.',
+    example: '500', providedBy: 'You', input: 'text', max: 6, pattern: /^\d{1,6}$/, hint: 'a number',
+    affects: 'the payer SMS'
+  }
+);
+
 // Values that stay in .env on the server and are never shown or edited on the page.
 const ENV_ONLY = [
   { name: 'DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD', meaning: 'Database connection.' },
@@ -263,4 +301,4 @@ function validate(field, raw) {
   return { value };
 }
 
-module.exports = { GROUPS, FIELDS, ENV_ONLY, byKey, validate, clean };
+module.exports = { GROUPS, FIELDS, ENV_ONLY, PAYER_SMS_PLACEHOLDERS, byKey, validate, clean };

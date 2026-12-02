@@ -4,11 +4,12 @@
 // └──────────────────────────────────────────────────────────────────────────┘
 
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import PageMeta from '../../components/common/PageMeta';
 import Badge from '../../components/ui/badge/Badge';
 import Button from '../../components/ui/button/Button';
+import RowActions from '../../components/common/RowActions';
 import { billsApi } from '../../api/bills';
 import type { Bill, BillStatus, GepgPagination } from '../../types/gepg';
 import { formatDate } from '../../utils/format';
@@ -24,6 +25,7 @@ const STATUS_COLOR: Record<BillStatus, 'success' | 'warning' | 'error' | 'primar
 };
 
 export default function BillsListPage() {
+  const navigate = useNavigate();
   const [bills, setBills] = useState<Bill[]>([]);
   const [pagination, setPagination] = useState<GepgPagination | null>(null);
   const [page, setPage] = useState(1);
@@ -91,6 +93,7 @@ export default function BillsListPage() {
               <tr className="bg-gray-100 dark:bg-white/[0.05]">
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Bill ID</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">System</th>
+                <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Invoice No.</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Origin</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Payer</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Bill Date</th>
@@ -98,19 +101,20 @@ export default function BillsListPage() {
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Control No.</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Status</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Expiry</th>
+                <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {loading && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={11} className="px-4 py-4 text-center text-sm text-gray-400">
                     Loading…
                   </td>
                 </tr>
               )}
               {!loading && bills.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={11} className="px-4 py-4 text-center text-sm text-gray-400">
                     No bills found
                   </td>
                 </tr>
@@ -123,6 +127,7 @@ export default function BillsListPage() {
                     </Link>
                   </td>
                   <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{bill.billing_system_code ?? '—'}</td>
+                  <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{bill.external_ref ?? '—'}</td>
                   <td className="px-3 py-2">
                     <Badge color={bill.origin === 'dashboard' ? 'warning' : 'light'} size="sm">
                       {bill.origin === 'dashboard' ? 'Dashboard' : 'API'}
@@ -143,6 +148,19 @@ export default function BillsListPage() {
                   </td>
                   <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
                     {formatDate(bill.bill_expiry_date)}
+                  </td>
+                  <td className="px-3 py-2 text-right">
+                    <RowActions
+                      actions={[
+                        { label: 'Open', onClick: () => navigate(`/bills/${bill.bill_id}`) },
+                        {
+                          label: bill.billing_system_code ? 'Set invoice number' : 'Attach to billing system',
+                          onClick: () => navigate(`/bills/${bill.bill_id}?invoice=1`),
+                          hidden: bill.origin !== 'dashboard',
+                        },
+                        { label: 'Print bill', onClick: () => navigate(`/bills/${bill.bill_id}/print`), hidden: !bill.payment_control_number },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

@@ -10,13 +10,13 @@ const timezone = require('../utils/timezone');
 const withDate = (row) => row && ({ ...row, transaction_date: row.transaction_date instanceof Date ? timezone.today(row.transaction_date) : row.transaction_date });
 
 class ReconciliationRequest {
-  async create({ reconciliationRequestId, spCode, spSysId, transactionDate, reconciliationOption = null }) {
+  async create({ reconciliationRequestId, spCode, spSysId, transactionDate, reconciliationOption = null, auto = false }) {
     await db.query(
       `INSERT INTO reconciliation_requests (
         reconciliation_request_id, sp_code, sp_sys_id, transaction_date,
-        reconciliation_option, status
-      ) VALUES (?, ?, ?, ?, ?, 'PENDING')`,
-      [reconciliationRequestId, spCode, spSysId, transactionDate, reconciliationOption]
+        reconciliation_option, status, auto
+      ) VALUES (?, ?, ?, ?, ?, 'PENDING', ?)`,
+      [reconciliationRequestId, spCode, spSysId, transactionDate, reconciliationOption, auto ? 1 : 0]
     );
     return { reconciliationRequestId };
   }
@@ -78,6 +78,10 @@ class ReconciliationRequest {
   }
 
   // Called from the async sucSpPmtRes webhook with the final batch result
+  async setDifferences(reconciliationRequestId, count) {
+    await db.query('UPDATE reconciliation_requests SET differences = ? WHERE reconciliation_request_id = ?', [count, reconciliationRequestId]);
+  }
+
   async markCompleted(reconciliationRequestId, statusCode) {
     await db.query(
       `UPDATE reconciliation_requests SET status = 'COMPLETED', status_code = ? WHERE reconciliation_request_id = ?`,

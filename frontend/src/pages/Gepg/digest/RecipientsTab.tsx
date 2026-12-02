@@ -31,9 +31,10 @@ interface Form {
   mobile: string;
   sendEmail: boolean;
   sendSms: boolean;
+  sendAlerts: boolean;
   billingSystemId: string;
 }
-const EMPTY: Form = { kind: 'user', userId: '', name: '', email: '', mobile: '', sendEmail: true, sendSms: false, billingSystemId: '' };
+const EMPTY: Form = { kind: 'user', userId: '', name: '', email: '', mobile: '', sendEmail: true, sendSms: false, sendAlerts: false, billingSystemId: '' };
 
 export default function RecipientsTab({ overview }: { overview: DigestOverview | null }) {
   const modal = useModal();
@@ -73,7 +74,7 @@ export default function RecipientsTab({ overview }: { overview: DigestOverview |
     setEditing(r);
     setForm({
       kind: r.kind, userId: r.userId ? String(r.userId) : '', name: r.name ?? '', email: r.email ?? '', mobile: r.mobile ?? '',
-      sendEmail: r.sendEmail, sendSms: r.sendSms, billingSystemId: r.billingSystemId ? String(r.billingSystemId) : '',
+      sendEmail: r.sendEmail, sendSms: r.sendSms, sendAlerts: r.sendAlerts, billingSystemId: r.billingSystemId ? String(r.billingSystemId) : '',
     });
     modal.openModal();
   };
@@ -83,7 +84,7 @@ export default function RecipientsTab({ overview }: { overview: DigestOverview |
   const save = async () => {
     setSaving(true);
     try {
-      const common = { sendEmail: form.sendEmail, sendSms: form.sendSms, billingSystemId: form.billingSystemId ? Number(form.billingSystemId) : null };
+      const common = { sendEmail: form.sendEmail, sendSms: form.sendSms, sendAlerts: form.sendAlerts, billingSystemId: form.billingSystemId ? Number(form.billingSystemId) : null };
       if (editing) {
         await digestApi.updateRecipient(editing.id, form.kind === 'user' ? common : { ...common, name: form.name, email: form.email, mobile: form.mobile });
         toast.success('Recipient saved');
@@ -177,6 +178,7 @@ export default function RecipientsTab({ overview }: { overview: DigestOverview |
                 <td className="px-3 py-2 text-xs text-gray-600 dark:text-gray-300">
                   {r.sendEmail && <div>Email: {r.email || '—'}</div>}
                   {r.sendSms && <div>SMS: {r.mobile || '—'}</div>}
+                  {r.sendAlerts && <div className="text-amber-700 dark:text-amber-400">+ alerts</div>}
                 </td>
                 <td className="px-3 py-2 text-sm text-gray-600 dark:text-gray-300">{r.billingSystemCode ?? 'All billing systems'}</td>
                 <td className="px-3 py-2 text-sm">
@@ -259,6 +261,9 @@ export default function RecipientsTab({ overview }: { overview: DigestOverview |
               <label className="flex items-center gap-2"><input type="checkbox" checked={form.sendEmail} onChange={(e) => set('sendEmail', e.target.checked)} /> Email</label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={form.sendSms} onChange={(e) => set('sendSms', e.target.checked)} /> SMS</label>
             </div>
+            <label className="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input type="checkbox" checked={form.sendAlerts} onChange={(e) => set('sendAlerts', e.target.checked)} /> Also send alerts (GePG not answering, failed reconciliation...). Serious ones go by SMS too when SMS is on.
+            </label>
           </div>
 
           <div>

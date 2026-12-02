@@ -42,6 +42,8 @@ import BillingSystemsPage from './pages/Gepg/BillingSystemsPage';
 import OutboxPage from './pages/Gepg/OutboxPage';
 import LogsPage from './pages/Gepg/LogsPage';
 import DigestPage from './pages/Gepg/DigestPage';
+import ReportsPage from './pages/Gepg/ReportsPage';
+import HealthPage from './pages/Gepg/HealthPage';
 import DeveloperPage from './pages/Gepg/DeveloperPage';
 import ProfilePage from './pages/Gepg/ProfilePage';
 
@@ -79,6 +81,8 @@ export default function App() {
               <Route path="/reconciliation" element={<ReconciliationListPage />} />
               <Route path="/reconciliation/:requestId" element={<ReconciliationDetailPage />} />
 
+              <Route path="/reports" element={<ReportsPage />} />
+
               <Route path="/profile" element={<ProfilePage />} />
             </Route>
           </Route>
@@ -93,6 +97,7 @@ export default function App() {
               <Route path="/outbox" element={<OutboxPage />} />
               <Route path="/logs" element={<LogsPage />} />
               <Route path="/digest" element={<DigestPage />} />
+              <Route path="/health" element={<HealthPage />} />
               <Route path="/developer" element={FEATURES.developer ? <DeveloperPage /> : <Navigate to="/" replace />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>

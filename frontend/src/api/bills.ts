@@ -24,8 +24,12 @@ export const billsApi = {
   systems: () => gepgClient.get<GepgApiResponse<BillingSystemOption[]>>('/bills/systems'),
 
   // staff give a bill created for a billing system that system's real invoice number
-  setInvoiceNumber: (billId: string, externalRef: string) =>
-    gepgClient.post<GepgApiResponse<{ billId: string; gepgBillId: string }>>(`/bills/${billId}/reference`, { externalRef }),
+  // billingSystemId is needed only for a bill that does not belong to a billing system yet
+  setInvoiceNumber: (billId: string, externalRef: string, billingSystemId?: number) =>
+    gepgClient.post<GepgApiResponse<{ billId: string; gepgBillId: string }>>(`/bills/${billId}/reference`, { externalRef, billingSystemId }),
+
+  // sends the control number to the payer again by SMS
+  notifyPayer: (billId: string) => gepgClient.post<GepgApiResponse<unknown>>(`/bills/${billId}/notify-payer`),
 
   get: (billId: string) =>
     gepgClient.get<GepgApiResponse<Bill>>(`/bills/${billId}`),

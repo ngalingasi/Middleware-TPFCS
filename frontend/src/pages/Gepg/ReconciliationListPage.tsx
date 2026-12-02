@@ -12,7 +12,6 @@ import Button from '../../components/ui/button/Button';
 import { Modal } from '../../components/ui/modal';
 import { useModal } from '../../hooks/useModal';
 import Label from '../../components/form/Label';
-import Input from '../../components/form/input/InputField';
 import GepgDatePicker from '../../components/form/GepgDatePicker';
 import { reconciliationApi } from '../../api/reconciliation';
 import type { GepgPagination, ReconciliationRequest, ReconciliationStatus } from '../../types/gepg';
@@ -80,8 +79,8 @@ export default function ReconciliationListPage() {
       newRequestModal.closeModal();
       setTransactionDate('');
       load();
-    } catch (err: any) {
-      toast.error('Failed to submit request', err?.response?.data?.message ?? 'Unknown error');
+    } catch (err) {
+      toast.error('Failed to submit request', gepgErrorMessage(err));
       load(); // a refused request is still listed, as FAILED with GePG's code
     } finally {
       setSubmitting(false);
@@ -112,20 +111,21 @@ export default function ReconciliationListPage() {
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Transaction Date</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Status</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Status Code</th>
+                <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300">Differences</th>
                 <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide dark:text-gray-300"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {loading && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={6} className="px-4 py-4 text-center text-sm text-gray-400">
                     Loading…
                   </td>
                 </tr>
               )}
               {!loading && requests.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-4 text-center text-sm text-gray-400">
+                  <td colSpan={6} className="px-4 py-4 text-center text-sm text-gray-400">
                     No reconciliation requests yet
                   </td>
                 </tr>
@@ -139,6 +139,7 @@ export default function ReconciliationListPage() {
                     >
                       {r.reconciliation_request_id}
                     </Link>
+                    {r.auto ? <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] text-gray-600 dark:bg-white/10 dark:text-gray-300">automatic</span> : null}
                   </td>
                   <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">{formatDate(r.transaction_date)}</td>
                   <td className="px-3 py-2">
@@ -149,6 +150,17 @@ export default function ReconciliationListPage() {
                   <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
                     {r.status_code ?? '—'}
                     {r.status_code && describeCode(r.status_code) && <div className="text-xs">{describeCode(r.status_code)}</div>}
+                  </td>
+                  <td className="px-3 py-2 text-sm">
+                    {r.status !== 'COMPLETED' || r.differences === null || r.differences === undefined ? (
+                      <span className="text-gray-400">—</span>
+                    ) : r.differences === 0 ? (
+                      <span className="text-green-700 dark:text-green-400">None</span>
+                    ) : (
+                      <Link to={`/reports?report=variance&date=${r.transaction_date}`} className="font-medium text-amber-700 hover:underline dark:text-amber-400">
+                        {r.differences} to check
+                      </Link>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-right">
                     <RowActions

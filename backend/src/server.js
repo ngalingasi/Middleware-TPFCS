@@ -26,6 +26,8 @@ const settingsRoutes = require('./routes/settingsRoutes');
 const billingSystemRoutes = require('./routes/billingSystemRoutes');
 const outboxRoutes = require('./routes/outboxRoutes');
 const digestRoutes = require('./routes/digestRoutes');
+const reportRoutes = require('./routes/reportRoutes');
+const monitorRoutes = require('./routes/monitorRoutes');
 const v1Routes = require('./routes/v1Routes');
 const developerRoutes = require('./routes/developerRoutes');
 const settings = require('./services/settingsService');
@@ -36,6 +38,8 @@ const activityLogger = require('./middleware/activityLogger');
 const messageLogger = require('./middleware/messageLogger');
 const { startLogRetention } = require('./services/logRetention');
 const { startDigestScheduler } = require('./services/digestService');
+const { startAutoReconciliation } = require('./services/automationService');
+const { startAlerts } = require('./services/alertService');
 
 const app = express();
 
@@ -80,6 +84,8 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/billing-systems', billingSystemRoutes);
 app.use('/api/outbox', outboxRoutes);
 app.use('/api/digest', digestRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/monitor', monitorRoutes);
 app.use('/api/v1', v1Routes);
 app.use('/api/developer', developerRoutes);
 
@@ -145,6 +151,8 @@ settings.load()
     startExpiryJob();
     startLogRetention();
     startDigestScheduler();
+    startAutoReconciliation();
+    startAlerts();
     app.listen(PORT, () => {
   console.log(`
 ╔═══════════════════════════════════════════════════════════╗

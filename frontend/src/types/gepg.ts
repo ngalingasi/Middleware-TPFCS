@@ -108,6 +108,8 @@ export interface Bill {
   totalPaid?: number;
   remainingAmount?: number;
   payments?: Payment[];
+  payerMessages?: PayerMessage[];
+  payerSmsEnabled?: boolean;
   billing_system_code?: string | null;
   external_ref?: string | null;
   // 'api': the billing system sent it; 'dashboard': staff created it here (possibly for a billing system)
@@ -118,6 +120,18 @@ export interface Bill {
 }
 
 export type BillOrigin = 'api' | 'dashboard';
+
+export interface PayerMessage {
+  id: number;
+  channel: string;
+  phone_masked: string | null;
+  status: 'SENT' | 'FAILED' | 'SKIPPED';
+  error: string | null;
+  message: string | null;
+  trigger_kind: 'auto' | 'manual';
+  created_by: string | null;
+  created_at: string;
+}
 
 export interface BillingSystemOption {
   id: number;
@@ -205,6 +219,8 @@ export interface ReconciliationRequest {
   sp_sys_id?: string;
   transaction_date: string;
   reconciliation_option: number | null; // GePG v4 leftover, always null in v5
+  differences?: number | null; // payments GePG's list and ours disagree on (set when the request completes)
+  auto?: number; // 1 when the bridge asked by itself
   status: ReconciliationStatus;
   status_code?: string | null;
   created_at?: string;

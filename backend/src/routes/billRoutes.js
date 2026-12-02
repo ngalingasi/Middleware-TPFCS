@@ -40,6 +40,8 @@ router.post(
 // staff set the billing system's real invoice number on a bill they created for it
 router.post('/:billId/reference', authenticate, [body('externalRef').trim().notEmpty().withMessage('The invoice number is required')], billController.setInvoiceReference);
 
+router.post('/:billId/notify-payer', authenticate, billController.notifyPayer);
+
 router.post('/webhook/response', billController.handleBillResponseWebhook);
 
 router.get('/', authenticateAny, billController.getBills);

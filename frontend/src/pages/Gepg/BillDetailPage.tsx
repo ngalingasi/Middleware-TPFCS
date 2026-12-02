@@ -4,7 +4,7 @@
 // └──────────────────────────────────────────────────────────────────────────┘
 
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import PageMeta from '../../components/common/PageMeta';
 import ComponentCard from '../../components/common/ComponentCard';
@@ -15,6 +15,7 @@ import { useModal } from '../../hooks/useModal';
 import Label from '../../components/form/Label';
 import Input from '../../components/form/input/InputField';
 import { billsApi } from '../../api/bills';
+import type { BillingSystemOption } from '../../types/gepg';
 import type { Bill, BillStatus } from '../../types/gepg';
 import GepgDatePicker from '../../components/form/GepgDatePicker';
 import { toast } from '../../components/tpfcs/Toast';
@@ -49,6 +50,10 @@ export default function BillDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [invoiceNo, setInvoiceNo] = useState('');
+  const [notifying, setNotifying] = useState(false);
+  const [invoiceSystem, setInvoiceSystem] = useState('');
+  const [systems, setSystems] = useState<BillingSystemOption[]>([]);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Extend expiry
   const [newExpiry, setNewExpiry] = useState('');
@@ -177,22 +182,50 @@ export default function BillDetailPage() {
     }
   };
 
+  // These hooks must run on every render, so they sit above the "Loading" and "not found" returns below.
+  const openInvoice = () => {
+    if (!bill) return;
+    setInvoiceNo(bill.external_ref ?? '');
+    setInvoiceSystem('');
+    if (!bill.billing_system_code && systems.length === 0) billsApi.systems().then((res) => setSystems(res.data.data)).catch(() => setSystems([]));
+    invoiceModal.openModal();
+  };
+
+  // the bills list sends people here with ?invoice=1 to enter the number
+  useEffect(() => {
+    if (bill && searchParams.get('invoice') && bill.origin === 'dashboard') {
+      openInvoice();
+      setSearchParams({}, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bill?.bill_id]);
+
   if (loading) return <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   if (!bill) return <p className="text-sm text-error-500">Bill not found</p>;
 
   // a bill staff made for a billing system keeps a generated MAN-... reference until its real invoice number is entered here
-  const canSetInvoice = bill.origin === 'dashboard' && !!bill.billing_system_code;
+  const canSetInvoice = bill.origin === 'dashboard';
+  const attached = !!bill.billing_system_code;
 
-  const openInvoice = () => {
-    setInvoiceNo(bill.external_ref ?? '');
-    invoiceModal.openModal();
+
+  const handleNotifyPayer = async () => {
+    setNotifying(true);
+    try {
+      await billsApi.notifyPayer(bill.bill_id);
+      toast.success('SMS sent to the payer');
+    } catch (err) {
+      toast.error('SMS not sent', gepgErrorMessage(err));
+    } finally {
+      setNotifying(false);
+      load();
+    }
   };
 
   const handleSaveInvoice = async () => {
     setSubmitting(true);
     try {
-      await billsApi.setInvoiceNumber(bill.bill_id, invoiceNo.trim());
-      toast.success('Invoice number saved', `${bill.billing_system_code} is told through its events.`);
+      await billsApi.setInvoiceNumber(bill.bill_id, invoiceNo.trim(), attached ? undefined : Number(invoiceSystem));
+      toast.success('Invoice number saved', `${attached ? bill.billing_system_code : (systems.find((x) => String(x.id) === invoiceSystem)?.code ?? 'The billing system')} is told through its events.`);
       invoiceModal.closeModal();
       load();
     } catch (err) {
@@ -252,7 +285,7 @@ export default function BillDetailPage() {
           )}
           {canSetInvoice && (
             <Button size="sm" variant="outline" onClick={openInvoice} disabled={submitting}>
-              {/^MAN-/.test(bill.external_ref ?? '') ? 'Set invoice number' : 'Change invoice number'}
+              {!attached ? 'Attach to billing system' : /^MAN-/.test(bill.external_ref ?? '') ? 'Set invoice number' : 'Change invoice number'}
             </Button>
           )}
           {canExtend && (
@@ -407,6 +440,33 @@ export default function BillDetailPage() {
             </div>
           </ComponentCard>
 
+          <ComponentCard title="Messages to the payer">
+            <div className="space-y-3 text-sm">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {bill.payerSmsEnabled
+                  ? 'The control number is texted to the payer when GePG approves the bill, if the bill has a phone number.'
+                  : 'Texting payers is switched off (Settings, Messages to payers).'}
+              </p>
+              {(bill.payerMessages ?? []).length === 0 && <p className="text-gray-400">Nothing sent for this bill.</p>}
+              {(bill.payerMessages ?? []).map((m) => (
+                <div key={m.id} className="rounded-lg border border-gray-100 p-2 dark:border-gray-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge color={m.status === 'SENT' ? 'success' : m.status === 'FAILED' ? 'error' : 'light'} size="sm">{m.status}</Badge>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                      {formatDateTime(m.created_at)} {m.phone_masked ? `· ${m.phone_masked}` : ''} {m.trigger_kind === 'manual' ? `· by ${m.created_by ?? 'staff'}` : ''}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-gray-700 dark:text-gray-300">{m.error ?? m.message}</p>
+                </div>
+              ))}
+              {bill.payment_control_number && bill.payerSmsEnabled && bill.payer_cell_num && (
+                <Button size="sm" variant="outline" onClick={handleNotifyPayer} disabled={notifying}>
+                  {notifying ? 'Sending…' : 'Send the control number again'}
+                </Button>
+              )}
+            </div>
+          </ComponentCard>
+
           <ComponentCard title="Amounts">
             <div className="space-y-3 text-sm">
               <div className="flex justify-between">
@@ -493,19 +553,37 @@ export default function BillDetailPage() {
         onClose={invoiceModal.closeModal}
         className="relative w-full max-w-lg rounded-3xl bg-white p-6 dark:bg-gray-900"
       >
-        <h4 className="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">{bill.billing_system_code} invoice number</h4>
+        <h4 className="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">
+          {attached ? `${bill.billing_system_code} invoice number` : 'Attach to a billing system'}
+        </h4>
         <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-          You created this bill for {bill.billing_system_code}. Enter the invoice number {bill.billing_system_code} uses for it. It is told about the change,
-          and when it sends that invoice it gets this bill back, with its control number, instead of an error. GePG's own bill id
-          ({bill.bill_id}) does not change.
+          {attached
+            ? `You created this bill for ${bill.billing_system_code}. Enter the invoice number ${bill.billing_system_code} uses for it. It is told about the change, and when it sends that invoice it gets this bill back, with its control number, instead of an error.`
+            : 'This bill was made on the dashboard for nobody in particular. Choose the billing system it belongs to and enter that system\'s invoice number. The system is sent the bill, and every payment already made, as events.'}{' '}
+          GePG's own bill id ({bill.bill_id}) does not change.
         </p>
+        {!attached && (
+          <div className="mb-4">
+            <Label>Billing system *</Label>
+            <select
+              value={invoiceSystem}
+              onChange={(e) => setInvoiceSystem(e.target.value)}
+              className="h-9 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            >
+              <option value="">Choose…</option>
+              {systems.map((x) => (
+                <option key={x.id} value={x.id}>{x.code} - {x.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
         <Label>Invoice number *</Label>
         <Input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} placeholder="As it appears in the billing system" />
         <div className="mt-6 flex justify-end gap-3">
           <Button variant="outline" onClick={invoiceModal.closeModal}>
             Close
           </Button>
-          <Button onClick={handleSaveInvoice} disabled={submitting || !invoiceNo.trim() || invoiceNo.trim() === bill.external_ref}>
+          <Button onClick={handleSaveInvoice} disabled={submitting || !invoiceNo.trim() || (attached ? invoiceNo.trim() === bill.external_ref : !invoiceSystem)}>
             Save
           </Button>
         </div>

@@ -119,6 +119,41 @@ class Bill {
     }
   }
 
+  // A bill staff made on the dashboard without a billing system is handed to one later, with that system's invoice number.
+  // GePG's bill id stays as it is. The system is then told everything it missed: the bill, and each payment already made.
+  async attachToSystem(billId, systemId, externalRef) {
+    const connection = await db.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [rows] = await connection.query('SELECT * FROM bills WHERE bill_id = ? FOR UPDATE', [billId]);
+      if (!rows[0] || rows[0].billing_system_id) {
+        await connection.rollback();
+        return { success: false, notAttachable: true };
+      }
+      await connection.query('UPDATE bills SET billing_system_id = ?, external_ref = ? WHERE bill_id = ?', [systemId, externalRef, billId]);
+      const [after] = await connection.query('SELECT * FROM bills WHERE bill_id = ?', [billId]);
+      const bill = after[0];
+
+      if (bill.payment_control_number) {
+        await events.emit(connection, bill, 'bill.approved');
+        const [payments] = await connection.query('SELECT * FROM payments WHERE bill_id = ? ORDER BY id', [billId]);
+        const totals = await events.totalsFor(connection, bill);
+        for (const p of payments) {
+          await events.emit(connection, bill, 'payment.received', { payment: events.paymentBlock(p), totals, source: 'attach' });
+        }
+        if (bill.status === 'PAID') await events.emit(connection, bill, 'bill.paid', { totals });
+      }
+      await connection.commit();
+      return { success: true };
+    } catch (error) {
+      await connection.rollback();
+      if (error.code === 'ER_DUP_ENTRY') return { success: false, duplicate: true };
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+
   // fills in the customer account of an older bill saved without one, so it stays the same on every resubmission
   async setCustomerAccountIfMissing(billId, custAccnt) {
     await db.query("UPDATE bills SET cust_accnt = ? WHERE bill_id = ? AND (cust_accnt IS NULL OR cust_accnt = '')", [custAccnt, billId]);

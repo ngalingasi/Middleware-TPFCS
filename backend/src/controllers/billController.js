@@ -17,6 +17,7 @@ const { describeCode, describeCodes } = require('../utils/gepgCodes');
 const caller = require('../utils/caller');
 const { gfsProblem } = require('../middleware/billValidation');
 const BillingSystem = require('../models/BillingSystem');
+const payerNotify = require('../services/payerNotifyService');
 
 // the caller's own id and the id GePG knows the bill by
 function billRef(bill) {
@@ -561,7 +562,8 @@ async function getSystemsForNewBill(req, res) {
   }
 }
 
-// Staff replace the generated reference (MAN-...) of a bill they created for a billing system with that system's real invoice number
+// Staff give a bill created on the dashboard the billing system's real invoice number. A bill that is already
+// the system's keeps its GePG id and gets a new reference; a bill with no system yet is handed to the one chosen.
 async function setInvoiceReference(req, res) {
   try {
     const errors = validationResult(req);
@@ -569,30 +571,58 @@ async function setInvoiceReference(req, res) {
 
     const bill = await Bill.findById(req.params.billId);
     if (!bill) return res.status(404).json({ success: false, code: '7204', message: 'Bill not found' });
-    if (bill.origin !== 'dashboard' || !bill.billing_system_id) {
-      return res.status(400).json({ success: false, code: '7242', message: 'Only a bill created on the dashboard for a billing system has an invoice number to set here' });
+    if (bill.origin !== 'dashboard') {
+      return res.status(400).json({ success: false, code: '7242', message: 'This bill came from a billing system, which owns its invoice number' });
     }
 
     const ref = String(req.body.externalRef).trim();
     if (ref.length > caller.MAX_REF_LENGTH) {
       return res.status(400).json({ success: false, code: '7242', message: `The invoice number can be at most ${caller.MAX_REF_LENGTH} characters` });
     }
-    if (ref === bill.external_ref) {
+
+    let systemId = bill.billing_system_id;
+    const attaching = !systemId;
+    if (attaching) {
+      systemId = Number(req.body.billingSystemId);
+      const system = systemId ? await BillingSystem.findById(systemId) : null;
+      if (!system || system.status !== 'ACTIVE') {
+        return res.status(400).json({ success: false, code: '7242', message: 'Choose the billing system this invoice belongs to' });
+      }
+    } else if (ref === bill.external_ref) {
       return res.json({ success: true, message: 'Invoice number unchanged', data: { billId: ref, gepgBillId: bill.bill_id } });
     }
 
-    const clash = await Bill.findForSystem(bill.billing_system_id, ref);
+    const clash = await Bill.findForSystem(systemId, ref);
     if (clash && clash.bill_id !== bill.bill_id) {
       return res.status(409).json({ success: false, code: '7226', message: `That billing system already has a bill with the reference ${ref} (${clash.bill_id})` });
     }
 
-    const result = await Bill.setExternalRef(bill.bill_id, ref);
+    const result = attaching ? await Bill.attachToSystem(bill.bill_id, systemId, ref) : await Bill.setExternalRef(bill.bill_id, ref);
     if (result.duplicate) {
       return res.status(409).json({ success: false, code: '7226', message: `That billing system already has a bill with the reference ${ref}` });
     }
-    res.json({ success: true, message: 'Invoice number saved; the billing system is told', data: { billId: ref, gepgBillId: bill.bill_id } });
+    if (!result.success) {
+      return res.status(409).json({ success: false, code: '7242', message: 'This bill was changed by someone else; reload it and try again' });
+    }
+    res.json({
+      success: true,
+      message: attaching ? 'The bill now belongs to the billing system, which is told about it and its payments' : 'Invoice number saved; the billing system is told',
+      data: { billId: ref, gepgBillId: bill.bill_id }
+    });
   } catch (error) {
     console.error('Set invoice reference error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+// Send the control number to the payer again (the Send again button on the bill page)
+async function notifyPayer(req, res) {
+  try {
+    const result = await payerNotify.sendControlNumber(req.bill.bill_id, { kind: 'manual', actor: actorName(req) });
+    const ok = result.status === 'SENT';
+    res.status(ok ? 200 : 422).json({ success: ok, message: ok ? 'SMS sent to the payer' : (result.error || 'Nothing was sent'), data: result });
+  } catch (error) {
+    console.error('Notify payer error:', error);
     res.status(500).json({ success: false, message: error.message });
   }
 }
@@ -613,7 +643,15 @@ async function getBillById(req, res) {
 
     res.json({
       success: true,
-      data: { ...bill, billing_system_code: owner ? owner.code : null, items, payments, ...paymentSummary(bill, payments) }
+      data: {
+        ...bill,
+        billing_system_code: owner ? owner.code : null,
+        items,
+        payments,
+        payerMessages: await payerNotify.messagesFor(billId),
+        payerSmsEnabled: payerNotify.enabled(),
+        ...paymentSummary(bill, payments)
+      }
     });
   } catch (error) {
     console.error('Get bill error:', error);
@@ -684,6 +722,9 @@ async function handleBillResponseWebhook(req, res) {
       });
     }
 
+    // text the payer their control number (when switched on); this never delays or fails the answer to GePG
+    payerNotify.afterApproval(billDtlList.map((d) => d.BillId));
+
     const ackXML = gepgClient.signedAcknowledgement({
       ackId: gepgClient.generateReqId(),
       referenceId: billResp.BillHdr.ResId,
@@ -720,6 +761,7 @@ module.exports = {
   getBills,
   getSystemsForNewBill,
   setInvoiceReference,
+  notifyPayer: withBill(notifyPayer),
   getBillById: withBill(getBillById),
   getBillStatus: withBill(getBillStatus),
   handleBillResponseWebhook

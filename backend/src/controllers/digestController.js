@@ -49,6 +49,7 @@ async function saveSettings(req, res) {
 async function checkRecipient(body, existing = null) {
   const sendEmail = body.sendEmail !== undefined ? !!body.sendEmail : existing ? !!existing.send_email : true;
   const sendSms = body.sendSms !== undefined ? !!body.sendSms : existing ? !!existing.send_sms : false;
+  const sendAlerts = body.sendAlerts !== undefined ? !!body.sendAlerts : existing ? !!existing.send_alerts : false;
   if (!sendEmail && !sendSms) return { error: 'Choose email, SMS or both' };
 
   let billingSystemId = body.billingSystemId !== undefined ? body.billingSystemId : existing ? existing.billing_system_id : null;
@@ -65,7 +66,7 @@ async function checkRecipient(body, existing = null) {
     if (!user) return { error: 'That user does not exist' };
     if (sendEmail && !digest.EMAIL_PATTERN.test(user.email || '')) return { error: `${user.full_name} has no valid email address` };
     if (sendSms && !phone.normalize(user.mobile)) return { error: `${user.full_name} has no mobile number yet. Add it on the Users page first.` };
-    return { values: { userId, name: null, email: null, mobile: null, sendEmail, sendSms, billingSystemId } };
+    return { values: { userId, name: null, email: null, mobile: null, sendEmail, sendSms, sendAlerts, billingSystemId } };
   }
 
   const name = String(body.name !== undefined ? body.name : existing ? existing.name : '').trim();
@@ -76,7 +77,7 @@ async function checkRecipient(body, existing = null) {
   const normalized = mobile ? phone.normalize(mobile) : null;
   if (mobile && !normalized) return { error: 'The mobile must be a Tanzanian number, e.g. 0712345678 or 255712345678' };
   if (sendSms && !normalized) return { error: 'Enter the mobile number for SMS' };
-  return { values: { userId: null, name: name.slice(0, 100), email: email || null, mobile: normalized, sendEmail, sendSms, billingSystemId } };
+  return { values: { userId: null, name: name.slice(0, 100), email: email || null, mobile: normalized, sendEmail, sendSms, sendAlerts, billingSystemId } };
 }
 
 async function listRecipients(req, res) {
@@ -98,8 +99,8 @@ async function addRecipient(req, res) {
     if (checked.error) return fail(res, 400, checked.error);
     const v = checked.values;
     const [result] = await db.query(
-      'INSERT INTO digest_recipients (user_id, name, email, mobile, send_email, send_sms, billing_system_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [v.userId, v.name, v.email, v.mobile, v.sendEmail ? 1 : 0, v.sendSms ? 1 : 0, v.billingSystemId, actorName(req)]
+      'INSERT INTO digest_recipients (user_id, name, email, mobile, send_email, send_sms, send_alerts, billing_system_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [v.userId, v.name, v.email, v.mobile, v.sendEmail ? 1 : 0, v.sendSms ? 1 : 0, v.sendAlerts ? 1 : 0, v.billingSystemId, actorName(req)]
     );
     res.status(201).json({ success: true, message: 'Recipient added', data: { id: result.insertId } });
   } catch (error) {
@@ -117,8 +118,8 @@ async function updateRecipient(req, res) {
     const v = checked.values;
     const active = req.body.active !== undefined ? (req.body.active ? 1 : 0) : existing.active;
     await db.query(
-      'UPDATE digest_recipients SET name = ?, email = ?, mobile = ?, send_email = ?, send_sms = ?, billing_system_id = ?, active = ? WHERE id = ?',
-      [v.name, v.email, v.mobile, v.sendEmail ? 1 : 0, v.sendSms ? 1 : 0, v.billingSystemId, active, existing.id]
+      'UPDATE digest_recipients SET name = ?, email = ?, mobile = ?, send_email = ?, send_sms = ?, send_alerts = ?, billing_system_id = ?, active = ? WHERE id = ?',
+      [v.name, v.email, v.mobile, v.sendEmail ? 1 : 0, v.sendSms ? 1 : 0, v.sendAlerts ? 1 : 0, v.billingSystemId, active, existing.id]
     );
     res.json({ success: true, message: 'Recipient saved' });
   } catch (error) {

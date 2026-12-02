@@ -63,6 +63,7 @@ export interface DigestRecipient {
   mobile: string | null;
   sendEmail: boolean;
   sendSms: boolean;
+  sendAlerts: boolean;
   billingSystemId: number | null;
   billingSystemCode: string | null;
   billingSystemName: string | null;
@@ -77,6 +78,7 @@ export interface RecipientInput {
   mobile?: string;
   sendEmail?: boolean;
   sendSms?: boolean;
+  sendAlerts?: boolean;
   billingSystemId?: number | null;
   active?: boolean;
 }

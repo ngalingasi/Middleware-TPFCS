@@ -364,7 +364,7 @@ async function resolveRecipient(row) {
   const out = {
     id: row.id, kind: row.user_id ? 'user' : 'contact', userId: row.user_id || null,
     name: row.name, email: row.email, mobile: row.mobile,
-    sendEmail: !!row.send_email, sendSms: !!row.send_sms,
+    sendEmail: !!row.send_email, sendSms: !!row.send_sms, sendAlerts: !!row.send_alerts,
     billingSystemId: row.billing_system_id || null, active: !!row.active, inactiveUser: false
   };
   if (row.user_id) {
@@ -457,6 +457,41 @@ async function deliver(recipient, stats, { runId = null, now = new Date(), retry
         results.push(await record(runId, recipient, 'sms', number, 'SENT', null, { message: sms.message }));
       } catch (error) {
         results.push(await record(runId, recipient, 'sms', number, 'FAILED', error.message, { message: sms.message }));
+      }
+    }
+  }
+  return results;
+}
+
+// Sends one ready-made message (an alert) to a recipient on the channels they chose. smsText is optional: no SMS without it.
+async function sendCustom(recipient, { subject, html, smsText = null }, { retryDelayMs = 5000 } = {}) {
+  if (recipient.inactiveUser) return [];
+  const status = channelStatus();
+  const results = [];
+  if (recipient.sendEmail) {
+    const address = recipient.email;
+    if (!EMAIL_PATTERN.test(address || '')) results.push(await record(null, recipient, 'email', address, 'FAILED', 'No valid email address', { subject }));
+    else if (!status.email.configured) results.push(await record(null, recipient, 'email', address, 'FAILED', 'Email is not set up on this server (SMTP_HOST in .env)', { subject }));
+    else {
+      try {
+        await withRetry(() => emailService.sendEmail(address, subject, html), retryDelayMs);
+        results.push(await record(null, recipient, 'email', address, 'SENT', null, { subject }));
+      } catch (error) {
+        results.push(await record(null, recipient, 'email', address, 'FAILED', error.message, { subject }));
+      }
+    }
+  }
+  if (recipient.sendSms && smsText) {
+    const number = phone.normalize(recipient.mobile);
+    if (!number) results.push(await record(null, recipient, 'sms', recipient.mobile, 'FAILED', 'No valid mobile number', { message: smsText }));
+    else if (!status.sms.configured) results.push(await record(null, recipient, 'sms', number, 'FAILED', 'SMS is not set up on this server (BRANDBOX_* in .env)', { message: smsText }));
+    else {
+      try {
+        const outcome = await smsService.sendSmsBrandBox(smsText, number);
+        if (!outcome.success) throw new Error((outcome.failed[0] && outcome.failed[0].error) || 'The SMS was not accepted');
+        results.push(await record(null, recipient, 'sms', number, 'SENT', null, { message: smsText }));
+      } catch (error) {
+        results.push(await record(null, recipient, 'sms', number, 'FAILED', error.message, { message: smsText }));
       }
     }
   }
@@ -585,6 +620,6 @@ function startDigestScheduler() {
 module.exports = {
   DEFAULT_TEMPLATES, VARIABLES, TIME_PATTERN, EMAIL_PATTERN,
   unknownPlaceholders, getTemplate, collect, renderFor, smsLength, channelStatus,
-  listRecipients, resolveRecipient, deliver, scopeNameFor,
+  listRecipients, resolveRecipient, deliver, sendCustom, scopeNameFor, escapeHtml,
   getSettings, validateSettings, saveSettings, nextRun, runDigest, history, tick, startDigestScheduler
 };

@@ -11,41 +11,11 @@ const { ACK, gepgError, ackCodeFor, httpStatusFor } = require('../utils/gepgErro
 const Payment = require('../models/Payment');
 const Bill = require('../models/Bill');
 const { validationResult } = require('express-validator');
-const { describeCode } = require('../utils/gepgCodes');
+const reconciliationService = require('../services/reconciliationService');
+const reportService = require('../services/reportService');
 
 // Same local ONLINE/OFFLINE approximation paymentController uses.
 const ONLINE_CHANNELS = new Set(['MC', 'VC', 'OT', 'AMEX', 'UPI']);
-
-// GePG keeps reconciliation data for 7 days and only serves previous days
-const RECONCILIATION_MAX_DAYS_BACK = 7;
-
-function tanzaniaToday() {
-  const tzNow = new Date(Date.now() + 3 * 60 * 60 * 1000);
-  return new Date(Date.UTC(tzNow.getUTCFullYear(), tzNow.getUTCMonth(), tzNow.getUTCDate()));
-}
-
-function validateReconciliationDate(transactionDate) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(transactionDate)) {
-    return { code: '7318', message: 'Invalid reconciliation request date (expected YYYY-MM-DD)' };
-  }
-
-  const requested = new Date(`${transactionDate}T00:00:00Z`);
-  if (Number.isNaN(requested.getTime()) || requested.toISOString().slice(0, 10) !== transactionDate) {
-    return { code: '7318', message: 'Invalid reconciliation request date' };
-  }
-
-  const dayMs = 24 * 60 * 60 * 1000;
-  const daysBack = Math.round((tanzaniaToday() - requested) / dayMs);
-
-  if (daysBack < 1 || daysBack > RECONCILIATION_MAX_DAYS_BACK) {
-    return {
-      code: '7319',
-      message: `Reconciliation request date is out of allowable range (must be between ${RECONCILIATION_MAX_DAYS_BACK} days ago and yesterday)`
-    };
-  }
-
-  return null;
-}
 
 async function submitReconciliationRequest(req, res) {
   try {
@@ -60,40 +30,25 @@ async function submitReconciliationRequest(req, res) {
       return res.status(400).json({ success: false, code: '7318', message: 'transactionDate is required (YYYY-MM-DD)' });
     }
 
-    const dateProblem = validateReconciliationDate(transactionDate);
+    const dateProblem = reconciliationService.validateDate(transactionDate);
     if (dateProblem) {
       return res.status(400).json({ success: false, code: dateProblem.code, message: dateProblem.message });
     }
 
-    const reqId = gepgClient.generateReqId();
-
-    await ReconciliationRequest.create({
-      reconciliationRequestId: reqId,
-      spCode: gepgClient.spCode,
-      spSysId: gepgClient.sysCode,
-      transactionDate
-    });
-
-    const response = await gepgClient.submitReconciliationRequestWithId(reqId, transactionDate);
-
-    const ack = response.sucSpPmtReqAck;
-    const code = ack ? String(ack.AckStsCode || '') : null;
-    if (code !== '7101') {
-      // refused (e.g. 7269) or no acknowledgement at all: GePG will not send a reconciliation response
-      await ReconciliationRequest.markFailed(reqId, code);
+    const result = await reconciliationService.request(transactionDate);
+    if (!result.ok) {
       return res.status(422).json({
         success: false,
-        code,
-        message: ack ? `GePG refused the reconciliation request: ${ack.AckStsDesc || describeCode(code) || code}` : 'GePG answered without an acknowledgement (sucSpPmtReqAck); see Logs > To GePG',
-        data: { reconciliationRequestId: reqId, ...response }
+        code: result.code,
+        message: result.message,
+        data: { reconciliationRequestId: result.reqId, ...result.response }
       });
     }
-    await ReconciliationRequest.markAcknowledged(reqId, code);
 
     res.status(201).json({
       success: true,
       message: 'Reconciliation request submitted to GePG',
-      data: { reconciliationRequestId: reqId, ...response }
+      data: { reconciliationRequestId: result.reqId, ...result.response }
     });
   } catch (error) {
     console.error('Submit reconciliation request error:', error);
@@ -182,6 +137,13 @@ async function handleReconciliationResponseWebhook(req, res) {
     // only 7101 is a result; anything else (e.g. 7321 "try later") means GePG could not reconcile, so ask again later
     if (String(batchHdr.PayStsCode) === '7101') {
       await ReconciliationRequest.markCompleted(reconciliationRequestId, batchHdr.PayStsCode);
+      // how many payments differ from ours; the Reconciliation page shows it and the alerts watch it
+      try {
+        const request = await ReconciliationRequest.findByRequestId(reconciliationRequestId);
+        if (request) await ReconciliationRequest.setDifferences(reconciliationRequestId, await reportService.differenceCount(reconciliationRequestId, request.transaction_date));
+      } catch (error) {
+        console.error('Could not count reconciliation differences:', error.message);
+      }
     } else {
       await ReconciliationRequest.markFailed(reconciliationRequestId, batchHdr.PayStsCode);
     }
