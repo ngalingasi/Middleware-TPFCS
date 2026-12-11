@@ -54,6 +54,8 @@ const GEPG_CODES = {
   '7240': 'Failed to save transaction',
   '7241': 'Invalid session',
   '7242': 'Invalid request data',
+  // not in GePG's published list: returned in UAT for a wrong CollCentCode (SIT, Dec 2026)
+  '7383': 'Invalid collection centre',
   '7385': 'Invalid customer account number or customer service detail number',
   '7243': 'Invalid credit account',
   '7244': 'Invalid transfer amount',

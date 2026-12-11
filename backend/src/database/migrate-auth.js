@@ -5,6 +5,7 @@
 
 const mysql = require('mysql2/promise');
 const dropForeignKeys = require('./dropForeignKeys');
+const { runStatements, seedDefaultUsers } = require('./runSql');
 require('dotenv').config();
 
 const authMigrations = `
@@ -70,16 +71,6 @@ CREATE TABLE IF NOT EXISTS activity_logs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Insert default admin user
--- Password: admin123 (hashed with bcrypt)
-INSERT INTO users (username, email, password, full_name, role, status) VALUES
-('admin', 'admin@gepg-bridge.local', '$2b$10$1UYQtg.JL0Rodt0xfPCLfe3CkwuM0G9eMowrZrPJft039mGU0mcwW', 'System Administrator', 'ADMIN', 'ACTIVE')
-ON DUPLICATE KEY UPDATE password=VALUES(password);
-
--- Insert sample users
-INSERT INTO users (username, email, password, full_name, role, status) VALUES
-('user1', 'user1@gepg-bridge.local', '$2b$10$1UYQtg.JL0Rodt0xfPCLfe3CkwuM0G9eMowrZrPJft039mGU0mcwW', 'John Doe', 'USER', 'ACTIVE'),
-('viewer', 'viewer@gepg-bridge.local', '$2b$10$1UYQtg.JL0Rodt0xfPCLfe3CkwuM0G9eMowrZrPJft039mGU0mcwW', 'Jane Viewer', 'VIEWER', 'ACTIVE')
-ON DUPLICATE KEY UPDATE password=VALUES(password);
 `;
 
 async function runAuthMigrations() {
@@ -90,17 +81,20 @@ async function runAuthMigrations() {
       user: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
       port: process.env.DB_PORT || 3306,
-      multipleStatements: true
+      multipleStatements: false
     });
 
     console.log('Running authentication migrations...');
-    await connection.query(authMigrations);
+    await runStatements(connection, authMigrations);
+    const seeded = await seedDefaultUsers(connection);
     await dropForeignKeys(connection, process.env.DB_NAME);
     console.log('Authentication migrations completed successfully!');
-    console.log('\nDefault users created:');
-    console.log('   Admin    - username: admin,  password: admin123');
-    console.log('   User     - username: user1,  password: admin123');
-    console.log('   Viewer   - username: viewer, password: admin123');
+    if (seeded) {
+      console.log('\nDefault users created (change these passwords now):');
+      console.log('   Admin    - username: admin,  password: admin123');
+      console.log('   User     - username: user1,  password: admin123');
+      console.log('   Viewer   - username: viewer, password: admin123');
+    }
 
   } catch (error) {
     console.error('Migration failed:', error.message);

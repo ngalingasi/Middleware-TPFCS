@@ -103,6 +103,7 @@ export interface Bill {
   status: BillStatus;
   transaction_status?: string | null;
   transaction_status_code?: string | null;
+  transaction_status_desc?: string | null; // GePG's own wording
   item_count?: number;
   items?: BillItem[];
   totalPaid?: number;

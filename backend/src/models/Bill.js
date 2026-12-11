@@ -223,16 +223,16 @@ class Bill {
   }
 
   // Called after GePG's immediate acknowledgement (billSubReqAck) to the submit call
-  async markSubmitted(billId, ackStatusCode) {
+  async markSubmitted(billId, ackStatusCode, ackDescription = null) {
     await db.query(
-      'UPDATE bills SET transaction_status_code = ? WHERE bill_id = ?',
-      [ackStatusCode, billId]
+      'UPDATE bills SET transaction_status_code = ?, transaction_status_desc = ? WHERE bill_id = ?',
+      [ackStatusCode, ackDescription ? String(ackDescription).slice(0, 500) : null, billId]
     );
   }
 
   async markSubmissionFailed(billId, errorMessage) {
     await db.query(
-      'UPDATE bills SET status = ?, transaction_status_code = ? WHERE bill_id = ?',
+      'UPDATE bills SET status = ?, transaction_status_code = ?, transaction_status_desc = NULL WHERE bill_id = ?',
       // column is VARCHAR(50); a longer message would fail the UPDATE itself
       ['REJECTED', String(errorMessage).slice(0, 50), billId]
     );
@@ -269,7 +269,8 @@ class Bill {
             ELSE 'REJECTED'
           END,
           transaction_status = ?,
-          transaction_status_code = ?
+          transaction_status_code = ?,
+          transaction_status_desc = ?
         WHERE bill_id = ?`,
         [
           hasControlNumber ? 1 : 0,
@@ -277,6 +278,7 @@ class Bill {
           succeeded ? 'APPROVED' : 'REJECTED',
           succeeded ? 'GS' : 'GF',
           transactionStatusCode,
+          statusDescription ? String(statusDescription).slice(0, 500) : null,
           billId
         ]
       );

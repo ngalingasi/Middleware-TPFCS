@@ -183,7 +183,7 @@ async function recordSubmissionAck(billId, response) {
   }
 
   const code = String(ack.AckStsCode || '');
-  await Bill.markSubmitted(billId, code);
+  await Bill.markSubmitted(billId, code, ack.AckStsDesc);
 
   const codes = code.split(';').map(c => c.trim()).filter(Boolean);
   const ok = codes.length > 0 && codes.every(c => c === '7101');

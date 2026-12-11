@@ -5,6 +5,7 @@
 
 const mysql = require('mysql2/promise');
 const dropForeignKeys = require('./dropForeignKeys');
+const { runStatements, seedDefaultUsers } = require('./runSql');
 require('dotenv').config();
 
 const migrations = `
@@ -260,17 +261,6 @@ CREATE TABLE IF NOT EXISTS activity_logs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Insert default admin user (password: admin123)
--- Hash generated with: bcrypt.hash('admin123', 10)
-INSERT INTO users (username, email, password, full_name, role, status) VALUES
-('admin', 'admin@gepg-bridge.local', '$2b$10$1UYQtg.JL0Rodt0xfPCLfe3CkwuM0G9eMowrZrPJft039mGU0mcwW', 'System Administrator', 'ADMIN', 'ACTIVE')
-ON DUPLICATE KEY UPDATE password=VALUES(password);
-
--- Insert sample users (password: admin123 for all)
-INSERT INTO users (username, email, password, full_name, role, status) VALUES
-('user1', 'user1@gepg-bridge.local', '$2b$10$1UYQtg.JL0Rodt0xfPCLfe3CkwuM0G9eMowrZrPJft039mGU0mcwW', 'John Doe', 'USER', 'ACTIVE'),
-('viewer', 'viewer@gepg-bridge.local', '$2b$10$1UYQtg.JL0Rodt0xfPCLfe3CkwuM0G9eMowrZrPJft039mGU0mcwW', 'Jane Viewer', 'VIEWER', 'ACTIVE')
-ON DUPLICATE KEY UPDATE password=VALUES(password);
-
 -- settings are saved from the Settings page; old seeded endpoint rows held placeholders and would override .env
 DELETE FROM system_config WHERE config_value LIKE '%<gepgIP>%';
 
@@ -449,8 +439,8 @@ ALTER TABLE activity_logs MODIFY COLUMN response_data MEDIUMTEXT;
 -- the first payment used to mark a bill PAID even when it was only partial; undo that
 UPDATE bills b SET b.status = 'APPROVED'
 WHERE b.status = 'PAID'
-  AND EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.bill_id)
-  AND (SELECT SUM(p.paid_amount) FROM payments p WHERE p.bill_id = b.bill_id) < b.bill_amount;
+  AND EXISTS (SELECT 1 FROM payments p WHERE p.bill_id COLLATE utf8mb4_general_ci = b.bill_id COLLATE utf8mb4_general_ci)
+  AND (SELECT SUM(p.paid_amount) FROM payments p WHERE p.bill_id COLLATE utf8mb4_general_ci = b.bill_id COLLATE utf8mb4_general_ci) < b.bill_amount;
 
 -- payments used to stay PENDING although GePG was always answered 7101 right after saving them
 UPDATE payments SET status = 'ACKNOWLEDGED' WHERE status = 'PENDING';
@@ -605,6 +595,16 @@ CREATE TABLE IF NOT EXISTS alerts (
   INDEX idx_alert_status (status, opened_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- GePG's own wording for a bill's status code (some codes are not in any list we have)
+ALTER TABLE bills ADD COLUMN IF NOT EXISTS transaction_status_desc VARCHAR(500) NULL AFTER transaction_status_code;
+-- bills rejected before this column existed: take the wording from GePG's saved message
+UPDATE bills b
+JOIN message_logs l ON l.direction = 'GEPG_IN'
+  AND l.request_body COLLATE utf8mb4_general_ci LIKE CONCAT('%<BillId>', b.bill_id COLLATE utf8mb4_general_ci, '</BillId>%')
+  AND l.request_body LIKE '%<BillStsDesc>%'
+SET b.transaction_status_desc = LEFT(REGEXP_SUBSTR(l.request_body, '(?<=<BillStsDesc>)[^<]+'), 500)
+WHERE b.status = 'REJECTED' AND b.transaction_status_desc IS NULL;
+
 -- a reconciliation result other than 7101 (e.g. 7321 "try later") used to be stored as COMPLETED
 UPDATE reconciliation_requests SET status = 'FAILED' WHERE status = 'COMPLETED' AND status_code IS NOT NULL AND status_code <> '7101';
 `;
@@ -618,11 +618,12 @@ async function runMigrations() {
       user: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
       port: process.env.DB_PORT || 3306,
-      multipleStatements: true
+      multipleStatements: false
     });
 
     console.log('Running database migrations...');
-    await connection.query(migrations);
+    await runStatements(connection, migrations);
+    const seeded = await seedDefaultUsers(connection);
 
     // relations are kept in the application, not enforced by the database; the indexes stay
     const dropped = await dropForeignKeys(connection, process.env.DB_NAME);
@@ -633,10 +634,12 @@ async function runMigrations() {
     console.log('   - reconciliation_requests, reconciliation_transactions');
     console.log('   - api_logs, system_config');
     console.log('   - users, user_sessions, activity_logs');
-    console.log('\nDefault users created:');
-    console.log('   Admin    - username: admin,  password: admin123');
-    console.log('   User     - username: user1,  password: admin123');
-    console.log('   Viewer   - username: viewer, password: admin123');
+    if (seeded) {
+      console.log('\nDefault users created (change these passwords now):');
+      console.log('   Admin    - username: admin,  password: admin123');
+      console.log('   User     - username: user1,  password: admin123');
+      console.log('   Viewer   - username: viewer, password: admin123');
+    }
 
   } catch (error) {
     console.error('Migration failed:', error.message);

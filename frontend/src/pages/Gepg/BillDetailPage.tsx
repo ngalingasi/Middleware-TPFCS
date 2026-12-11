@@ -405,8 +405,10 @@ export default function BillDetailPage() {
                 <div>
                   <p className="text-gray-500 dark:text-gray-400">Status Code</p>
                   <p className="font-medium text-gray-800 dark:text-white/90">{bill.transaction_status_code ?? '—'}</p>
-                  {describeCode(bill.transaction_status_code) && (
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{describeCode(bill.transaction_status_code)}</p>
+                  {(bill.transaction_status_desc || describeCode(bill.transaction_status_code)) && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {bill.transaction_status_desc || describeCode(bill.transaction_status_code)}
+                    </p>
                   )}
                 </div>
               </div>
