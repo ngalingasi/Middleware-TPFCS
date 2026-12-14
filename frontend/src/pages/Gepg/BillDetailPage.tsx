@@ -23,9 +23,10 @@ import { useGepgCodes } from '../../hooks/useGepgCodes';
 import { gepgErrorMessage } from '../../utils/gepgError';
 import RowActions from '../../components/common/RowActions';
 import { paymentStatusColor, paymentStatusMeaning } from '../../utils/paymentStatus';
-import { formatDate, formatDateTime } from '../../utils/format';
+import { formatDateTime } from '../../utils/format';
 import ControlNumber from '../../components/gepg/ControlNumber';
 import { payOptionLabel } from '../../utils/payOption';
+import { showError } from '../../utils/alert';
 
 const STATUS_COLOR: Record<BillStatus, 'success' | 'warning' | 'error' | 'primary' | 'light'> = {
   PENDING: 'warning',
@@ -35,6 +36,17 @@ const STATUS_COLOR: Record<BillStatus, 'success' | 'warning' | 'error' | 'primar
   CANCELLED: 'light',
   EXPIRED: 'light',
 };
+
+// the earliest day a new expiry may be: after today, and after the date the bill already has
+function dayAfter(from?: string): string {
+  const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (!from) return day(tomorrow);
+  const after = new Date(from);
+  after.setDate(after.getDate() + 1);
+  return day(after > tomorrow ? after : tomorrow);
+}
 
 export default function BillDetailPage() {
   const { billId } = useParams<{ billId: string }>();
@@ -71,7 +83,7 @@ export default function BillDetailPage() {
     billsApi
       .get(billId)
       .then((res) => setBill(res.data.data))
-      .catch(() => toast.error('Failed to load bill'))
+      .catch(() => showError('Failed to load bill'))
       .finally(() => setLoading(false));
   };
 
@@ -85,7 +97,7 @@ export default function BillDetailPage() {
       toast.success('Submitted to GePG', 'Waiting for GePG to process the bill. Status updates automatically once processed.');
       load();
     } catch (err: any) {
-      toast.error('Submission failed', gepgErrorMessage(err));
+      showError('Submission failed', gepgErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -100,7 +112,7 @@ export default function BillDetailPage() {
       cancelModal.closeModal();
       load();
     } catch (err: any) {
-      toast.error('Cancellation failed', gepgErrorMessage(err));
+      showError('Cancellation failed', gepgErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -121,7 +133,7 @@ export default function BillDetailPage() {
       extendModal.closeModal();
       load();
     } catch (err: any) {
-      toast.error('Expiry change failed', gepgErrorMessage(err));
+      showError('Expiry change failed', gepgErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -140,13 +152,13 @@ export default function BillDetailPage() {
   const handleReuse = async () => {
     if (!bill || !bill.payment_control_number) return;
     if (!reuseBillId.trim() || !reuseExpiry || !reuseReason.trim()) {
-      toast.error('Missing fields', 'New Bill ID, expiry date and a reason are required.');
+      showError('Missing fields', 'New Bill ID, expiry date and a reason are required.');
       return;
     }
     // Same rule as the create form / server: GePG rejects zero or negative amounts (7242).
     const badItem = reuseAmounts.findIndex((a) => !Number.isFinite(Number(a)) || Number(a) <= 0);
     if (badItem !== -1) {
-      toast.error('Invalid amount', `Item ${badItem + 1}: amount must be greater than zero.`);
+      showError('Invalid amount', `Item ${badItem + 1}: amount must be greater than zero.`);
       return;
     }
 
@@ -176,7 +188,7 @@ export default function BillDetailPage() {
       reuseModal.closeModal();
       navigate(`/bills/${reuseBillId.trim()}`);
     } catch (err: any) {
-      toast.error('Reuse failed', gepgErrorMessage(err));
+      showError('Reuse failed', gepgErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -214,7 +226,7 @@ export default function BillDetailPage() {
       await billsApi.notifyPayer(bill.bill_id);
       toast.success('SMS sent to the payer');
     } catch (err) {
-      toast.error('SMS not sent', gepgErrorMessage(err));
+      showError('SMS not sent', gepgErrorMessage(err));
     } finally {
       setNotifying(false);
       load();
@@ -229,7 +241,7 @@ export default function BillDetailPage() {
       invoiceModal.closeModal();
       load();
     } catch (err) {
-      toast.error('Could not save the invoice number', gepgErrorMessage(err));
+      showError('Could not save the invoice number', gepgErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -533,7 +545,7 @@ export default function BillDetailPage() {
         <div className="space-y-4">
           <div>
             <Label>New expiry date *</Label>
-            <GepgDatePicker value={newExpiry} onChange={setNewExpiry} placeholder="Select new expiry date" />
+            <GepgDatePicker value={newExpiry} onChange={setNewExpiry} placeholder="Select new expiry date" minDate={dayAfter(bill.bill_expiry_date)} />
           </div>
           <div>
             <Label>Reason *</Label>
@@ -607,7 +619,7 @@ export default function BillDetailPage() {
           </div>
           <div>
             <Label>Expiry date *</Label>
-            <GepgDatePicker value={reuseExpiry} onChange={setReuseExpiry} placeholder="Select expiry date" />
+            <GepgDatePicker value={reuseExpiry} onChange={setReuseExpiry} placeholder="Select expiry date" minDate={dayAfter()} />
           </div>
           {(bill.items ?? []).map((it, i) => (
             <div key={i}>

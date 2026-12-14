@@ -20,6 +20,7 @@ import { toast } from '../../components/tpfcs/Toast';
 import { gepgErrorMessage } from '../../utils/gepgError';
 import { PAY_OPTIONS, USES_MIN_PAY } from '../../utils/payOption';
 import type { BillingSystemOption } from '../../types/gepg';
+import { showError } from '../../utils/alert';
 
 interface ItemRow {
   uid: number; // stable identity for React's key - array index isn't
@@ -71,6 +72,9 @@ const generatedAccount = (payerId: string, prefix = 'TPF') => {
 };
 
 const itemRef = (billId: string, index: number) => `${billId.trim() || 'ITEM'}-${String(index + 1).padStart(2, '0')}`;
+
+// the first day an expiry date may be: tomorrow (GePG wants a date in the future)
+const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 const selectClass =
   'h-9 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
@@ -133,7 +137,7 @@ export default function BillCreatePage() {
         const allowed = new Set(res.data.data.map((g) => g.code));
         setItems((prev) => prev.map((it) => (it.gfsCode && !allowed.has(it.gfsCode) ? { ...it, gfsCode: '' } : it)));
       })
-      .catch(() => toast.error('Failed to load GFS codes', 'Bill items cannot be created until this list loads - try refreshing.'))
+      .catch(() => showError('Failed to load GFS codes', 'Bill items cannot be created until this list loads - try refreshing.'))
       .finally(() => setLoadingGfsCodes(false));
   }, [systemId]);
 
@@ -154,7 +158,13 @@ export default function BillCreatePage() {
     setItems((prev) => prev.map((it) => (it.uid === uid ? { ...it, [field]: value, ...(field === 'billItemRef' ? { refEdited: true } : {}) } : it)));
   };
 
-  const addItem = () => setItems((prev) => [...prev, emptyItem(prev.length, billId)]);
+  const addItem = () => {
+    if (billPayOption === '2' || billPayOption === '5') {
+      setBillPayOption('1');
+      toast.info('Payment option changed to Full', 'A bill with more than one item cannot be partial or limited.');
+    }
+    setItems((prev) => [...prev, emptyItem(prev.length, billId)]);
+  };
   const removeItem = (uid: number) =>
     setItems((prev) => prev.filter((it) => it.uid !== uid).map((it, i) => (it.refEdited ? it : { ...it, billItemRef: itemRef(billId, i) })));
 
@@ -162,7 +172,18 @@ export default function BillCreatePage() {
     e.preventDefault();
 
     if (!billId || !payerId || !payerName || !billExpiryDate || items.some((it) => !it.billItemRef || !it.billItemAmount || !it.gfsCode)) {
-      toast.error('Missing fields', 'Please fill in all required fields including at least one complete bill item.');
+      showError('Missing fields', 'Please fill in all required fields including at least one complete bill item.');
+      return;
+    }
+
+    if (billExpiryDate < tomorrow()) {
+      showError('Invalid expiry date', 'The expiry date must be in the future: choose tomorrow or later.');
+      return;
+    }
+
+    // a bill with several items cannot be partial or limited (GePG SIT BP001_15)
+    if (items.length > 1 && (billPayOption === '2' || billPayOption === '5')) {
+      showError('Invalid payment option', 'A bill with more than one item cannot be partial or limited. Choose full, exact or any amount, or keep one item.');
       return;
     }
 
@@ -172,13 +193,13 @@ export default function BillCreatePage() {
       return !Number.isFinite(amount) || amount <= 0;
     });
     if (badItem !== -1) {
-      toast.error('Invalid amount', `Item ${badItem + 1}: amount must be greater than zero.`);
+      showError('Invalid amount', `Item ${badItem + 1}: amount must be greater than zero.`);
       return;
     }
 
     const minPay = USES_MIN_PAY.has(billPayOption) && minPayAmt.trim() ? Number(minPayAmt) : undefined;
     if (minPay !== undefined && (!Number.isFinite(minPay) || minPay <= 0 || minPay > totalAmount)) {
-      toast.error('Invalid minimum payment', 'It must be above zero and not more than the bill total.');
+      showError('Invalid minimum payment', 'It must be above zero and not more than the bill total.');
       return;
     }
 
@@ -219,7 +240,7 @@ export default function BillCreatePage() {
       }
       navigate(`/bills/${created.bill?.gepgBillId ?? (system ? `${system.code}-${billId}` : billId)}`);
     } catch (err: any) {
-      toast.error('Failed to create bill', gepgErrorMessage(err));
+      showError('Failed to create bill', gepgErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -230,7 +251,7 @@ export default function BillCreatePage() {
       <PageMeta title="New Bill | Tanzania Police Force Corporation Sole" description="Create a new bill" />
       <PageBreadcrumb pageTitle="New Bill" />
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <ComponentCard title="Bill Details">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
@@ -267,7 +288,7 @@ export default function BillCreatePage() {
             </div>
             <div>
               <Label>Expiry Date *</Label>
-              <GepgDatePicker value={billExpiryDate} onChange={setBillExpiryDate} placeholder="Select expiry date" />
+              <GepgDatePicker value={billExpiryDate} onChange={setBillExpiryDate} placeholder="Select expiry date" minDate={tomorrow()} />
             </div>
             <div>
               <Label>Currency</Label>
@@ -277,16 +298,39 @@ export default function BillCreatePage() {
               <Label>Description</Label>
               <Input value={billDescription} onChange={(e) => setBillDescription(e.target.value)} placeholder="Optional" />
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <Label>Payment option</Label>
-              <select className={selectClass} value={billPayOption} onChange={(e) => setBillPayOption(e.target.value)}>
-                {PAY_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-1 text-xs text-gray-400">{PAY_OPTIONS.find((o) => o.value === billPayOption)?.hint}</p>
+              {/* all the choices stay visible (a dropdown closes when a screenshot is taken) */}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5" role="radiogroup" aria-label="Payment option">
+                {PAY_OPTIONS.map((o) => {
+                  const oneItemOnly = o.value === '2' || o.value === '5';
+                  const blocked = items.length > 1 && oneItemOnly;
+                  const checked = billPayOption === o.value;
+                  return (
+                    <label
+                      key={o.value}
+                      className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-sm ${
+                        blocked
+                          ? 'cursor-not-allowed border-gray-200 bg-gray-50 text-gray-400 dark:border-gray-800 dark:bg-white/[0.02] dark:text-gray-600'
+                          : checked
+                            ? 'border-brand-500 bg-brand-50 text-gray-800 dark:bg-brand-500/10 dark:text-white/90'
+                            : 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300'
+                      }`}
+                    >
+                      <input type="radio" name="billPayOption" className="mt-0.5" value={o.value} checked={checked} disabled={blocked} onChange={() => setBillPayOption(o.value)} />
+                      <span>
+                        <span className={`block font-medium ${blocked ? 'line-through' : ''}`}>{o.label}</span>
+                        <span className="block text-xs">{blocked ? 'Not allowed: this bill has more than one item' : o.hint}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              {items.length > 1 && (
+                <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                  This bill has {items.length} items, so <strong>Partial</strong> and <strong>Limited</strong> are not available (a GePG rule). Remove an item to use them.
+                </p>
+              )}
             </div>
             {USES_MIN_PAY.has(billPayOption) && (
               <div>

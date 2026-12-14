@@ -453,6 +453,11 @@ layer(base);
 .flatpickr-day.prevMonthDay {
   @apply !text-gray-400;
 }
+/* days that cannot be chosen (before the earliest allowed date) look unavailable */
+.flatpickr-day.flatpickr-disabled,
+.flatpickr-day.flatpickr-disabled:hover {
+  @apply !cursor-not-allowed !text-gray-300 !line-through !bg-transparent !border-transparent dark:!text-gray-600;
+}
 
 .flatpickr-months > .flatpickr-month {
   background: none !important;
@@ -886,4 +891,9 @@ html[data-fs="1"] header {
 html[data-fs="1"] .lg\:ml-\[260px\],
 html[data-fs="1"] .lg\:ml-\[72px\] {
   margin-left: 0 !important;
+}
+
+/* error popups (SweetAlert) must sit above the dashboard's own windows */
+.swal2-container {
+  z-index: 200000 !important;
 }

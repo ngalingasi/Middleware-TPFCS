@@ -15,7 +15,7 @@ const { ACK, gepgError, ackCodeFor, httpStatusFor } = require('../utils/gepgErro
 const GfsCode = require('../models/GfsCode');
 const { describeCode, describeCodes } = require('../utils/gepgCodes');
 const caller = require('../utils/caller');
-const { gfsProblem } = require('../middleware/billValidation');
+const { gfsProblem, expiryProblem, totalsProblem, payOptionProblem } = require('../middleware/billValidation');
 const BillingSystem = require('../models/BillingSystem');
 const payerNotify = require('../services/payerNotifyService');
 
@@ -55,7 +55,7 @@ const neverSent = (row) => row.status === 'PENDING' && !row.payment_control_numb
 // 7223 when it is a GFS code that is wrong, otherwise 7242 (invalid request data)
 function invalidRequest(res, errors) {
   const first = errors.array()[0];
-  const code = /GFS code/.test(first.msg) ? '7223' : '7242';
+  const code = /GFS code/.test(first.msg) ? '7223' : /expiry/i.test(first.msg) ? '7231' : '7242';
   return res.status(400).json({ success: false, code, message: first.msg, errors: errors.array() });
 }
 
@@ -219,6 +219,16 @@ async function submitBill(req, res) {
   const billId = req.bill.bill_id;
 
   try {
+    // a bill saved earlier may have passed its expiry date (or was saved before this was checked): GePG must never get it
+    const expired = expiryProblem(formatDateTime(req.bill.bill_expiry_date));
+    if (expired) {
+      return res.status(400).json({
+        success: false,
+        code: '7231',
+        message: `${expired}. This bill's expiry date is ${formatDateTime(req.bill.bill_expiry_date).slice(0, 10)}; create a new bill with a later expiry date.`
+      });
+    }
+
     const billData = await loadBillDataForSubmission(billId, actorName(req));
     const response = await gepgClient.submitBill(billData);
 
@@ -383,10 +393,11 @@ async function changeBillExpiry(req, res) {
       return res.status(400).json({ success: false, code: '7242', message: 'billExpiryDate and reason are required' });
     }
 
-    const newExpiry = new Date(billExpiryDate);
-    if (Number.isNaN(newExpiry.getTime())) {
-      return res.status(400).json({ success: false, code: '7231', message: describeCode('7231') });
+    const expiryError = expiryProblem(billExpiryDate);
+    if (expiryError) {
+      return res.status(400).json({ success: false, code: '7231', message: expiryError });
     }
+    const newExpiry = new Date(billExpiryDate);
 
     const bill = await Bill.findById(billId);
     if (!bill) {
@@ -444,13 +455,16 @@ async function validateBulkBill(bill, system) {
   if (!bill || typeof bill !== 'object') return invalid('Bill must be an object');
   if (!bill.billId) return invalid('Bill ID is required');
   if (!(Number(bill.billAmount) > 0)) return invalid('Bill amount must be a number greater than zero');
-  if (!bill.billExpiryDate || Number.isNaN(new Date(bill.billExpiryDate).getTime())) return invalid('Invalid expiry date format');
+  const expiry = expiryProblem(bill.billExpiryDate);
+  if (expiry) return { code: '7231', message: expiry };
   if (!bill.payerId) return invalid('Payer ID is required');
   if (!bill.payerName) return invalid('Payer name is required');
   if (!Array.isArray(bill.items) || bill.items.length === 0) return invalid('At least one bill item is required');
   if (bill.items.some(i => !(Number(i && i.billItemAmount) > 0))) {
     return invalid('Each bill item amount must be a number greater than zero');
   }
+  const total = totalsProblem(bill) || payOptionProblem(bill);
+  if (total) return invalid(total);
 
   const submitted = [...new Set(bill.items.map(i => i && i.gfsCode).filter(Boolean))];
   if (system) {

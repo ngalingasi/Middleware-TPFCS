@@ -16,13 +16,72 @@ function gfsProblem(system, result) {
   return null;
 }
 
+// ---- checks that stop bad requests here, before they are sent to GePG (shared with the bulk endpoint) ----
+
+// null when the date is a real calendar date in the future; otherwise what is wrong with it
+function expiryProblem(value, now = new Date()) {
+  if (value === undefined || value === null || String(value).trim() === '') return 'Bill expiry date is required';
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(value).trim());
+  if (!m) return 'Invalid expiry date format (use YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)';
+  const [y, mo, d, h, mi, sec] = [m[1], m[2], m[3], m[4] || '0', m[5] || '0', m[6] || '0'].map(Number);
+  const date = new Date(y, mo - 1, d, h, mi, sec);
+  if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d || h > 23 || mi > 59 || sec > 59) {
+    return 'The expiry date does not exist in the calendar';
+  }
+  if (date <= now) return 'The bill expiry date must be in the future';
+  return null;
+}
+
+const cents = (n) => Math.round(Number(n) * 100);
+
+// the bill's amount (and its TZS equivalent) must be the total of its items
+function totalsProblem(bill) {
+  const items = Array.isArray(bill && bill.items) ? bill.items : [];
+  if (items.length === 0 || !Number.isFinite(Number(bill.billAmount))) return null;
+  const sum = items.reduce((a, i) => a + cents(i && i.billItemAmount), 0);
+  if (Number.isFinite(sum) && sum !== cents(bill.billAmount)) {
+    return `The bill amount (${Number(bill.billAmount)}) must equal the total of its items (${sum / 100})`;
+  }
+  const withEquiv = items.every((i) => i && i.billItemEquivAmount !== undefined && i.billItemEquivAmount !== null && i.billItemEquivAmount !== '');
+  if (withEquiv && bill.billEquivAmount !== undefined && bill.billEquivAmount !== null && bill.billEquivAmount !== '') {
+    const eq = items.reduce((a, i) => a + cents(i.billItemEquivAmount), 0);
+    if (Number.isFinite(eq) && eq !== cents(bill.billEquivAmount)) {
+      return `The equivalent amount (${Number(bill.billEquivAmount)}) must equal the total of the item equivalent amounts (${eq / 100})`;
+    }
+  }
+  return null;
+}
+
+// GePG: a bill with more than one item may not be partial (2) or limited (5)
+function payOptionProblem(bill) {
+  const items = Array.isArray(bill && bill.items) ? bill.items : [];
+  if (items.length > 1 && [2, 5].includes(Number(bill.billPayOption))) {
+    return 'A bill with more than one item cannot be partial or limited (payment option 2 or 5). Use full, exact or any amount, or one item.';
+  }
+  return null;
+}
+
 const billValidation = [
   body('billId').notEmpty().withMessage('Bill ID is required'),
   // SIT BP001_10: zero and negative bill amounts must be rejected as
   // invalid request data (GePG code 7242) - isNumeric alone let both through.
   body('billAmount').isFloat({ gt: 0 }).withMessage('Bill amount must be a number greater than zero'),
   body('items.*.billItemAmount').isFloat({ gt: 0 }).withMessage('Each bill item amount must be a number greater than zero'),
-  body('billExpiryDate').isISO8601().withMessage('Invalid expiry date format'),
+  body('billExpiryDate').custom((v) => {
+    const problem = expiryProblem(v);
+    if (problem) throw new Error(problem);
+    return true;
+  }),
+  body('billAmount').custom((v, { req }) => {
+    const problem = totalsProblem(req.body);
+    if (problem) throw new Error(problem);
+    return true;
+  }),
+  body('billPayOption').custom((v, { req }) => {
+    const problem = payOptionProblem(req.body);
+    if (problem) throw new Error(problem);
+    return true;
+  }),
   body('payerId').notEmpty().withMessage('Payer ID is required'),
   body('payerName').notEmpty().withMessage('Payer name is required'),
   body('items').isArray({ min: 1 }).withMessage('At least one bill item is required'),
@@ -66,4 +125,4 @@ const reuseValidation = [
   body('reuseReason').trim().notEmpty().withMessage('reuseReason is required for reuse')
 ];
 
-module.exports = { billValidation, reuseValidation, gfsProblem, resolveOwner };
+module.exports = { billValidation, reuseValidation, gfsProblem, resolveOwner, expiryProblem, totalsProblem, payOptionProblem };

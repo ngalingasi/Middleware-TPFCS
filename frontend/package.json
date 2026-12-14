@@ -23,6 +23,7 @@
     "@react-jvectormap/world": "^1.1.2",
     "@tailwindcss/forms": "^0.5.10",
     "apexcharts": "^4.1.0",
+    "axios": "^1.7.0",
     "clsx": "^2.1.1",
     "flatpickr": "^4.6.13",
     "prismjs": "^1.30.0",
@@ -35,9 +36,9 @@
     "react-helmet-async": "^2.0.5",
     "react-router": "^7.1.5",
     "simplebar-react": "^3.3.0",
+    "sweetalert2": "^11.26.27",
     "swiper": "^11.2.3",
-    "tailwind-merge": "^3.0.1",
-    "axios": "^1.7.0"
+    "tailwind-merge": "^3.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.19.0",
