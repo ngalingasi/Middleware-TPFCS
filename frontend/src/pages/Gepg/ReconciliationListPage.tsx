@@ -19,6 +19,7 @@ import { toast } from '../../components/tpfcs/Toast';
 import { useGepgCodes } from '../../hooks/useGepgCodes';
 import { formatDate } from '../../utils/format';
 import { gepgErrorMessage } from '../../utils/gepgError';
+import { showError } from '../../utils/alert';
 import RowActions from '../../components/common/RowActions';
 
 const STATUS_COLOR: Record<ReconciliationStatus, 'success' | 'warning' | 'error' | 'primary'> = {
@@ -60,7 +61,7 @@ export default function ReconciliationListPage() {
       await reconciliationApi.submitRequest(date);
       toast.success('Reconciliation requested again', `For ${formatDate(date)}. GePG sends the result to the callback URL.`);
     } catch (err) {
-      toast.error('GePG did not accept the request', gepgErrorMessage(err));
+      showError('GePG did not accept the request', gepgErrorMessage(err));
     } finally {
       setSubmitting(false);
       load();
@@ -69,7 +70,7 @@ export default function ReconciliationListPage() {
 
   const handleSubmitRequest = async () => {
     if (!transactionDate) {
-      toast.error('Please select a transaction date');
+      showError('Please select a transaction date');
       return;
     }
     setSubmitting(true);
@@ -80,7 +81,7 @@ export default function ReconciliationListPage() {
       setTransactionDate('');
       load();
     } catch (err) {
-      toast.error('Failed to submit request', gepgErrorMessage(err));
+      showError('Failed to submit request', gepgErrorMessage(err));
       load(); // a refused request is still listed, as FAILED with GePG's code
     } finally {
       setSubmitting(false);

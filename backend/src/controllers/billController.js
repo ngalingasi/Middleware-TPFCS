@@ -15,7 +15,7 @@ const { ACK, gepgError, ackCodeFor, httpStatusFor } = require('../utils/gepgErro
 const GfsCode = require('../models/GfsCode');
 const { describeCode, describeCodes } = require('../utils/gepgCodes');
 const caller = require('../utils/caller');
-const { gfsProblem, expiryProblem, totalsProblem, payOptionProblem } = require('../middleware/billValidation');
+const { gfsProblem, expiryProblem, totalsProblem, payOptionProblem, currencyProblem, parseLocal } = require('../middleware/billValidation');
 const BillingSystem = require('../models/BillingSystem');
 const payerNotify = require('../services/payerNotifyService');
 
@@ -397,7 +397,7 @@ async function changeBillExpiry(req, res) {
     if (expiryError) {
       return res.status(400).json({ success: false, code: '7231', message: expiryError });
     }
-    const newExpiry = new Date(billExpiryDate);
+    const newExpiry = parseLocal(billExpiryDate);
 
     const bill = await Bill.findById(billId);
     if (!bill) {
@@ -463,7 +463,7 @@ async function validateBulkBill(bill, system) {
   if (bill.items.some(i => !(Number(i && i.billItemAmount) > 0))) {
     return invalid('Each bill item amount must be a number greater than zero');
   }
-  const total = totalsProblem(bill) || payOptionProblem(bill);
+  const total = totalsProblem(bill) || payOptionProblem(bill) || currencyProblem(bill);
   if (total) return invalid(total);
 
   const submitted = [...new Set(bill.items.map(i => i && i.gfsCode).filter(Boolean))];
@@ -492,7 +492,7 @@ async function bulkCreateAndSubmit(req, res) {
   }
 
   const actor = actorName(req);
-  const system = caller.systemOf(req);
+  const { system, origin } = caller.ownerFrom(req); // staff may pick one billing system for the whole file
   const results = [];
 
   for (const bill of bills) {
@@ -505,7 +505,7 @@ async function bulkCreateAndSubmit(req, res) {
         continue;
       }
 
-      const prepared = caller.prepare(system, bill, actor);
+      const prepared = caller.prepare(system, bill, actor, origin);
       if (prepared.error) {
         results.push({ billId, success: false, code: prepared.error.code, message: prepared.error.message });
         continue;

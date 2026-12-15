@@ -82,9 +82,14 @@ export default function BillsListPage() {
             </select>
           </div>
 
-          <Link to="/bills/new">
-            <Button>+ New Bill</Button>
-          </Link>
+          <div className="flex gap-2">
+            <Link to="/bills/bulk">
+              <Button variant="outline">Bulk upload</Button>
+            </Link>
+            <Link to="/bills/new">
+              <Button>+ New Bill</Button>
+            </Link>
+          </div>
         </div>
 
         <div className="overflow-x-auto">

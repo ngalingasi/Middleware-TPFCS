@@ -56,13 +56,13 @@ export const billsApi = {
     gepgClient.post<GepgApiResponse<unknown>>('/bills/reuse', data),
 
   // Create and submit many bills at once; returns a result per bill
-  bulk: (bills: CreateBillPayload[]) =>
+  bulk: (bills: CreateBillPayload[], billingSystemId?: number) =>
     gepgClient.post<{
       success: boolean;
       message: string;
       summary: { total: number; succeeded: number; failed: number };
       results: Array<{ billId: string; success: boolean; code?: string; message: string }>;
-    }>('/bills/bulk', { bills }),
+    }>('/bills/bulk', { bills, billingSystemId }),
 
   cancel: (billId: string, reason: string) =>
     gepgClient.post<GepgApiResponse<unknown>>(`/bills/cancel/${billId}`, { reason }),

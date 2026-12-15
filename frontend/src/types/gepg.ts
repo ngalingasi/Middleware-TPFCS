@@ -157,6 +157,8 @@ export interface CreateBillPayload {
   payerEmail?: string;
   billDescription?: string;
   currency?: string;
+  // TZS for one unit of the currency; needed when the currency is not TZS
+  exchRate?: number;
   billEquivAmount: number;
   reminderFlag?: boolean;
   billPayOption?: number;

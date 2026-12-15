@@ -10,6 +10,8 @@
 const xmlBuilder = require('../src/utils/xmlBuilder');
 
 const HEADER = ['BillHdr', 'ReqId', 'SpGrpCode', 'SysCode', 'BillTyp', 'PayTyp', 'GrpBillId'];
+// the reuse request has one more header tag than the document shows: GePG told us <CustCntrNum> goes after GrpBillId (14 Dec 2026)
+const REUSE_HEADER = [...HEADER, 'CustCntrNum'];
 const CUSTOMER_AND_AMOUNTS = ['BillId', 'SpCode', 'CollCentCode', 'BillDesc', 'CustTin', 'CustId', 'CustIdTyp', 'CustAccnt', 'CustName',
   'CustCellNum', 'CustEmail', 'BillGenDt', 'BillExprDt', 'BillGenBy', 'BillApprBy', 'BillAmt', 'BillEqvAmt', 'MinPayAmt', 'Ccy',
   'ExchRate', 'BillPayOpt', 'PayPlan', 'PayLimTyp', 'PayLimAmt', 'CollPsp'];
@@ -17,7 +19,7 @@ const ITEMS = ['BillItems', 'BillItem', 'RefBillId', 'SubSpCode', 'GfsCode', 'Bi
 
 const EXPECTED = {
   'normal bill (4.2.2.1)': ['billSubReq', ...HEADER, 'BillDtls', 'BillDtl', ...CUSTOMER_AND_AMOUNTS, ...ITEMS],
-  'reuse (4.3.2.1)': ['billSubReq', ...HEADER, 'BillDtls', 'BillDtl', ...CUSTOMER_AND_AMOUNTS, 'BillCntrNum', 'ReuseReasn', ...ITEMS],
+  'reuse (4.3.2.1)': ['billSubReq', ...REUSE_HEADER, 'BillDtls', 'BillDtl', ...CUSTOMER_AND_AMOUNTS, 'BillCntrNum', 'ReuseReasn', ...ITEMS],
   'change (4.4.2.1)': ['billSubReq', ...HEADER, 'BillDtls', 'BillDtl', 'BillId', 'SpCode', 'BillExprDt', 'BillGenBy', 'BillApprBy', 'UpdateReasn'],
   'cancellation (4.5.2)': ['billCanclReq', 'ReqId', 'SpGrpCode', 'SysCode', 'BillTyp', 'GrpBillId', 'CanclGenBy', 'CanclApprBy', 'CanclReasn'],
   'reconciliation (7.2)': ['sucSpPmtReq', 'ReqId', 'SpGrpCode', 'SysCode', 'TrxDt', 'Rsv1', 'Rsv2', 'Rsv3']

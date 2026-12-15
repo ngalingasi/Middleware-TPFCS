@@ -81,16 +81,21 @@ class XMLBuilder {
   }
 
   buildBillSubmissionRequest(billData) {
+    const header = {
+      ReqId: billData.reqId,
+      SpGrpCode: billData.spGrpCode || billData.spCode,
+      SysCode: billData.sysCode,
+      BillTyp: '1',
+      PayTyp: billData.payType || '2',
+      GrpBillId: billData.billId
+    };
+    // A reuse request also names the control number in the header. GePG confirmed this (14 Dec 2026):
+    // the v5 document's example leaves <CustCntrNum> out of BillHdr by mistake; without it they answer 7242.
+    if (billData.paymentControlNumber) header.CustCntrNum = billData.paymentControlNumber;
+
     const xmlObject = {
       billSubReq: {
-        BillHdr: {
-          ReqId: billData.reqId,
-          SpGrpCode: billData.spGrpCode || billData.spCode,
-          SysCode: billData.sysCode,
-          BillTyp: '1',
-          PayTyp: billData.payType || '2',
-          GrpBillId: billData.billId
-        },
+        BillHdr: header,
         BillDtls: {
           BillDtl: this._buildBillDtl(billData)
         }

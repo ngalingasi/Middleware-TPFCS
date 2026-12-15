@@ -22,6 +22,7 @@ import GepgDashboard from './pages/Gepg/Dashboard';
 import BillsListPage from './pages/Gepg/BillsListPage';
 import BillDetailPage from './pages/Gepg/BillDetailPage';
 import BillCreatePage from './pages/Gepg/BillCreatePage';
+import BillBulkPage from './pages/Gepg/BillBulkPage';
 import BillPrintPage from './pages/Gepg/BillPrintPage';
 import ReceiptPrintPage from './pages/Gepg/ReceiptPrintPage';
 
@@ -73,6 +74,7 @@ export default function App() {
 
               <Route path="/bills" element={<BillsListPage />} />
               <Route path="/bills/new" element={<BillCreatePage />} />
+              <Route path="/bills/bulk" element={<BillBulkPage />} />
               <Route path="/bills/:billId" element={<BillDetailPage />} />
 
               <Route path="/payments" element={<PaymentsListPage />} />

@@ -32,6 +32,15 @@ function expiryProblem(value, now = new Date()) {
   return null;
 }
 
+// a date typed without a time means that day in local (Tanzania) time, never midnight UTC; null when it is not a date
+function parseLocal(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(value === undefined || value === null ? '' : value).trim());
+  if (!m) return null;
+  const [y, mo, d, h, mi, s] = [m[1], m[2], m[3], m[4] || '0', m[5] || '0', m[6] || '0'].map(Number);
+  const date = new Date(y, mo - 1, d, h, mi, s);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 const cents = (n) => Math.round(Number(n) * 100);
 
 // the bill's amount (and its TZS equivalent) must be the total of its items
@@ -61,6 +70,16 @@ function payOptionProblem(bill) {
   return null;
 }
 
+// a currency is a three-letter code (TZS, USD, EUR); GePG says which ones it supports
+function currencyProblem(bill) {
+  const c = bill && bill.currency;
+  if (c === undefined || c === null || String(c).trim() === '') return null; // the bridge defaults to TZS
+  if (!/^[A-Za-z]{3}$/.test(String(c).trim())) return `Invalid currency "${c}": use a three-letter code such as TZS, USD or EUR`;
+  const rate = bill.exchRate;
+  if (rate !== undefined && rate !== null && rate !== '' && !(Number(rate) > 0)) return 'The exchange rate must be a number greater than zero';
+  return null;
+}
+
 const billValidation = [
   body('billId').notEmpty().withMessage('Bill ID is required'),
   // SIT BP001_10: zero and negative bill amounts must be rejected as
@@ -74,6 +93,11 @@ const billValidation = [
   }),
   body('billAmount').custom((v, { req }) => {
     const problem = totalsProblem(req.body);
+    if (problem) throw new Error(problem);
+    return true;
+  }),
+  body('currency').custom((v, { req }) => {
+    const problem = currencyProblem(req.body);
     if (problem) throw new Error(problem);
     return true;
   }),
@@ -125,4 +149,4 @@ const reuseValidation = [
   body('reuseReason').trim().notEmpty().withMessage('reuseReason is required for reuse')
 ];
 
-module.exports = { billValidation, reuseValidation, gfsProblem, resolveOwner, expiryProblem, totalsProblem, payOptionProblem };
+module.exports = { billValidation, reuseValidation, gfsProblem, resolveOwner, expiryProblem, totalsProblem, payOptionProblem, currencyProblem, parseLocal };

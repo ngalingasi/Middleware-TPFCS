@@ -7,3 +7,14 @@ backend/logs/*
 backend/NewCerts/
 backend/*.pfx
 backend/*.p12
+
+# SIT helper output (request IDs and control numbers from backend/scripts/generate-10-bills.py)
+generate-10-bills.state.json
+control-numbers-*.csv
+backend/scripts/generate-10-bills.py
+
+# private keys and certificates (never commit)
+backend/certs/
+*.key
+*.pfx
+*.p12

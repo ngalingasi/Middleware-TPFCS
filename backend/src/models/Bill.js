@@ -245,7 +245,7 @@ class Bill {
     // Per-bill status code decides the outcome, falling back to the header ResSts when absent
     const isDuplicateWithControlNumber = String(transactionStatusCode) === '7226' && hasControlNumber;
     const succeeded = transactionStatusCode
-      ? String(transactionStatusCode) === '7101' || isDuplicateWithControlNumber
+      ? String(transactionStatusCode) === '7101' || String(transactionStatusCode) === '7334' || isDuplicateWithControlNumber
       : transactionStatus === 'GS';
 
     const connection = await db.getConnection();

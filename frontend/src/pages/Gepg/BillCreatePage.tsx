@@ -98,6 +98,7 @@ export default function BillCreatePage() {
   const [billDescription, setBillDescription] = useState('');
   const [billExpiryDate, setBillExpiryDate] = useState('');
   const [currency, setCurrency] = useState('TZS');
+  const [exchRate, setExchRate] = useState('');
   const [billPayOption, setBillPayOption] = useState('1');
   const [minPayAmt, setMinPayAmt] = useState('');
 
@@ -181,6 +182,19 @@ export default function BillCreatePage() {
       return;
     }
 
+    // a currency is a three-letter code; GePG answers with its own error for one it does not support
+    const ccy = currency.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(ccy)) {
+      showError('Invalid currency', 'Use a three-letter currency code such as TZS, USD or EUR.');
+      return;
+    }
+    const rate = ccy === 'TZS' ? 1 : Number(exchRate);
+    if (!Number.isFinite(rate) || rate <= 0) {
+      showError('Invalid exchange rate', `Enter how many TZS one ${ccy} is worth (greater than zero).`);
+      return;
+    }
+    const tzs = (n: number) => Math.round(n * rate * 100) / 100;
+
     // a bill with several items cannot be partial or limited (GePG SIT BP001_15)
     if (items.length > 1 && (billPayOption === '2' || billPayOption === '5')) {
       showError('Invalid payment option', 'A bill with more than one item cannot be partial or limited. Choose full, exact or any amount, or keep one item.');
@@ -207,7 +221,8 @@ export default function BillCreatePage() {
       billId,
       billingSystemId: systemId ? Number(systemId) : undefined,
       billAmount: totalAmount,
-      billEquivAmount: totalAmount,
+      billEquivAmount: items.reduce((sum, it) => sum + tzs(parseFloat(it.billItemAmount)), 0),
+      exchRate: rate,
       billExpiryDate,
       payerId,
       payerName,
@@ -216,13 +231,13 @@ export default function BillCreatePage() {
       payerCellNumber: payerCellNumber || undefined,
       payerEmail: payerEmail || undefined,
       billDescription: billDescription || undefined,
-      currency,
+      currency: ccy,
       billPayOption: Number(billPayOption),
       minPayAmt: minPay,
       items: items.map((it) => ({
         billItemRef: it.billItemRef,
         billItemAmount: parseFloat(it.billItemAmount),
-        billItemEquivAmount: parseFloat(it.billItemAmount),
+        billItemEquivAmount: tzs(parseFloat(it.billItemAmount)),
         gfsCode: it.gfsCode,
       })),
     };
@@ -292,8 +307,14 @@ export default function BillCreatePage() {
             </div>
             <div>
               <Label>Currency</Label>
-              <Input value={currency} onChange={(e) => setCurrency(e.target.value)} />
+              <Input value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase().slice(0, 3))} placeholder="TZS" />
             </div>
+            {currency.trim().toUpperCase() !== 'TZS' && (
+              <div>
+                <Label>Exchange rate (TZS per 1 {currency.trim().toUpperCase() || 'unit'}) *</Label>
+                <Input type="number" step={0.01} value={exchRate} onChange={(e) => setExchRate(e.target.value)} placeholder="e.g. 2500" />
+              </div>
+            )}
             <div>
               <Label>Description</Label>
               <Input value={billDescription} onChange={(e) => setBillDescription(e.target.value)} placeholder="Optional" />

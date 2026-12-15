@@ -18,7 +18,7 @@ router.post('/submit/:billId', authenticateAny, billController.submitBill);
 
 router.post('/create-and-submit', authenticateAny, resolveOwner, billValidation, billController.createAndSubmit);
 
-router.post('/bulk', authenticateAny, billController.bulkCreateAndSubmit);
+router.post('/bulk', authenticateAny, resolveOwner, billController.bulkCreateAndSubmit);
 
 router.post(
   '/reuse',
