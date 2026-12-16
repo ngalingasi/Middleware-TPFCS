@@ -28,12 +28,8 @@ function Heading({ doc }: { doc: PrintBillDocument }) {
     <div className="gepg-doc-head">
       <div className="gepg-doc-logos">
         <Logo src={doc.logos.coatOfArms} />
-        <Logo src={doc.logos.gepg} />
       </div>
-      <div className="gepg-doc-country">
-        <strong>Jamhuri ya Muungano wa Tanzania</strong>
-        United Republic of Tanzania
-      </div>
+      <div className="gepg-doc-country">United Republic of Tanzania</div>
       {doc.institution.name && <div className="gepg-doc-institution">{doc.institution.name}</div>}
       {doc.institution.subtitle && <div className="gepg-doc-subtitle">{doc.institution.subtitle}</div>}
       <div className="gepg-doc-title">{doc.title}</div>
@@ -48,7 +44,10 @@ function Qr({ doc }: { doc: PrintBillDocument }) {
     <div className="gepg-doc-qr">
       {doc.qr.image ? (
         <>
-          <img src={doc.qr.image} alt="GePG payment QR code" />
+          <div className="gepg-doc-qr-box">
+            <img src={doc.qr.image} alt="GePG payment QR code" />
+            <Logo src={doc.logos.coatOfArms} className="gepg-doc-qr-logo" />
+          </div>
           <div>{doc.qr.caption}</div>
         </>
       ) : (
@@ -83,8 +82,10 @@ function Items({ doc }: { doc: PrintBillDocument }) {
   );
 }
 
-function Footer() {
-  return <div className="gepg-doc-footer">Government e Payment Gateway © {new Date().getFullYear()} All Rights Reserved (GePG)</div>;
+// the bill comes from this system, not from GePG, so the footer names the institution's own system
+function Footer({ doc }: { doc: PrintBillDocument }) {
+  const name = doc.institution.name || 'TPFCS';
+  return <div className="gepg-doc-footer">{name} Payment Gateway Integration © {new Date().getFullYear()} All Rights Reserved</div>;
 }
 
 function HowToPay({ doc }: { doc: PrintBillDocument }) {
@@ -167,10 +168,7 @@ function StandardBill({ doc }: { doc: PrintBillDocument }) {
               <Row label="Control Number" strong>
                 {bill.controlNumber}
               </Row>
-              <Row label="Payment Ref" strong>
-                {bill.paymentReference}
-              </Row>
-              <Row label="Bill Reference">{bill.billReference}</Row>
+              <Row label="Bill Ref">{bill.billReference}</Row>
               {bill.serviceProviderCode && (
                 <Row label="Service Provider Code" strong>
                   {bill.serviceProviderCode}
@@ -289,7 +287,7 @@ export default function BillDocument({ doc }: { doc: PrintBillDocument }) {
     <div className="gepg-doc-sheet">
       <Heading doc={doc} />
       {doc.type === 'transfer' ? <TransferBill doc={doc} /> : <StandardBill doc={doc} />}
-      <Footer />
+      <Footer doc={doc} />
     </div>
   );
 }

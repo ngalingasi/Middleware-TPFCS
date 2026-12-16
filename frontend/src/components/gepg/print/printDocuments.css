@@ -25,11 +25,11 @@
 .gepg-doc-logos {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 22mm;
+  justify-content: center;
+  min-height: 24mm;
 }
 .gepg-doc-logos img {
-  max-height: 22mm;
+  max-height: 26mm;
   max-width: 45mm;
   object-fit: contain;
 }
@@ -120,6 +120,24 @@
 .gepg-doc-qr img {
   width: 40mm;
   height: 40mm;
+}
+/* the coat of arms sits in the middle of the QR code, as in GePG's sample bill */
+.gepg-doc-qr-box {
+  position: relative;
+  width: 40mm;
+  height: 40mm;
+  margin: 0 auto;
+}
+.gepg-doc-qr .gepg-doc-qr-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8mm;
+  height: auto;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  padding: 0.6mm;
+  box-sizing: content-box;
 }
 
 .gepg-doc-section-title {

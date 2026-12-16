@@ -29,18 +29,10 @@ export default function ReceiptDocument({ doc }: { doc: PrintReceiptDocument }) 
       <div className="gepg-doc-head">
         <div className="gepg-doc-logos">
           <Logo src={doc.logos.coatOfArms} />
-          <Logo src={doc.logos.gepg} />
         </div>
-        <div className="gepg-doc-country">
-          <strong>Jamhuri ya Muungano wa Tanzania</strong>
-          United Republic of Tanzania
-        </div>
+        <div className="gepg-doc-country">United Republic of Tanzania</div>
         {doc.institution.name && <div className="gepg-doc-institution">{doc.institution.name}</div>}
-        {doc.institution.subtitle && <div className="gepg-doc-subtitle">{doc.institution.subtitle}</div>}
-        <div className="gepg-doc-title">
-          {doc.title}
-          <div className="gepg-doc-title-sw">{doc.titleSw}</div>
-        </div>
+        <div className="gepg-doc-title">{doc.title}</div>
       </div>
 
       <table className="gepg-doc-rows" style={{ marginTop: '4mm' }}>
@@ -110,7 +102,7 @@ export default function ReceiptDocument({ doc }: { doc: PrintReceiptDocument }) 
         </tbody>
       </table>
 
-      <div className="gepg-doc-footer">Government e Payment Gateway © {new Date().getFullYear()} All Rights Reserved (GePG)</div>
+      <div className="gepg-doc-footer">{doc.institution.name || 'TPFCS'} Payment Gateway Integration © {new Date().getFullYear()} All Rights Reserved</div>
     </div>
   );
 }

@@ -31,7 +31,7 @@ function readConfig(get = settings.get) {
     },
     // logo files are served by the frontend
     logos: {
-      coatOfArms: process.env.PRINT_LOGO_COAT_OF_ARMS || '/images/gepg/coat-of-arms.png',
+      coatOfArms: process.env.PRINT_LOGO_COAT_OF_ARMS || '/images/branding/coat-of-arms.png',
       gepg: process.env.PRINT_LOGO_GEPG || '/images/gepg/gepg-logo.png'
     }
   };
@@ -104,7 +104,7 @@ async function qrToDataUrl(payload) {
     throw error;
   }
 
-  return QRCode.toDataURL(JSON.stringify(payload), { errorCorrectionLevel: 'M', margin: 1, width: 280 });
+  return QRCode.toDataURL(JSON.stringify(payload), { errorCorrectionLevel: 'H', margin: 1, width: 280 });
 }
 
 // Document composition (pure)
@@ -161,7 +161,7 @@ function composeBillDocument({ bill, items, gfsDescriptions = {}, cfg, printedBy
       printedBy: printedBy || '',
       printedOn: formatDate(now)
     },
-    qr: qrPayload ? { image: qrImage, payload: qrPayload, caption: 'SCAN & PAY by M-PESA or TIGO PESA APPs' } : null,
+    qr: qrPayload ? { image: qrImage, payload: qrPayload, caption: 'Scan and Pay' } : null,
     payment: paymentInstructions(bill, cfg),
     warnings
   };
