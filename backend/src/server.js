@@ -139,6 +139,8 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5001;
+// nginx is the only public door; the API listens on this machine only. Set BIND_HOST=0.0.0.0 to open it to the network.
+const HOST = process.env.BIND_HOST || '127.0.0.1';
 
 // load saved settings first so the first request already uses them
 settings.load()
@@ -153,7 +155,7 @@ settings.load()
     startDigestScheduler();
     startAutoReconciliation();
     startAlerts();
-    app.listen(PORT, () => {
+    app.listen(PORT, HOST, () => {
   console.log(`
 ╔═══════════════════════════════════════════════════════════╗
 ║                                                           ║
