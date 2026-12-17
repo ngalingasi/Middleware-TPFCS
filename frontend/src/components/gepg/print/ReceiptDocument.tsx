@@ -17,6 +17,7 @@ function Row({ label, children, strong }: { label: string; children: ReactNode; 
 }
 
 function Logo({ src }: { src: string }) {
+  if (!src) return null; // the logo is switched off (PRINT_COAT_OF_ARMS=false)
   return <img src={src} alt="" onError={(e) => ((e.currentTarget.style.visibility = 'hidden'))} />;
 }
 
@@ -30,8 +31,11 @@ export default function ReceiptDocument({ doc }: { doc: PrintReceiptDocument }) 
         <div className="gepg-doc-logos">
           <Logo src={doc.logos.coatOfArms} />
         </div>
-        <div className="gepg-doc-country">United Republic of Tanzania</div>
-        {doc.institution.name && <div className="gepg-doc-institution">{doc.institution.name}</div>}
+        <div className="gepg-doc-names">
+          <div>The United Republic of Tanzania</div>
+          {doc.institution.subtitle && <div>{doc.institution.subtitle}</div>}
+          {doc.institution.name && <div>{doc.institution.name}</div>}
+        </div>
         <div className="gepg-doc-title">{doc.title}</div>
       </div>
 
@@ -102,7 +106,7 @@ export default function ReceiptDocument({ doc }: { doc: PrintReceiptDocument }) 
         </tbody>
       </table>
 
-      <div className="gepg-doc-footer">{doc.institution.name || 'TPFCS'} Payment Gateway Integration © {new Date().getFullYear()} All Rights Reserved</div>
+      <div className="gepg-doc-footer">{doc.institution.name || 'TPFCS'} © {new Date().getFullYear()} All Rights Reserved</div>
     </div>
   );
 }

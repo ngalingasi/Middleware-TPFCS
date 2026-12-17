@@ -30,8 +30,9 @@ function readConfig(get = settings.get) {
       swiftCode: get('gepg_transfer_swift_code')
     },
     // logo files are served by the frontend
+    // an empty path means "print no coat of arms" (PRINT_COAT_OF_ARMS=false), even when the file exists
     logos: {
-      coatOfArms: process.env.PRINT_LOGO_COAT_OF_ARMS || '/images/branding/coat-of-arms.png',
+      coatOfArms: String(get('print_coat_of_arms')).toLowerCase() === 'false' ? '' : (process.env.PRINT_LOGO_COAT_OF_ARMS || '/images/branding/coat-of-arms.png'),
       gepg: process.env.PRINT_LOGO_GEPG || '/images/gepg/gepg-logo.png'
     }
   };

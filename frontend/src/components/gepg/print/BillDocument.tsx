@@ -19,6 +19,7 @@ function Row({ label, children, strong }: { label: string; children: ReactNode; 
 }
 
 function Logo({ src, className }: { src: string; className?: string }) {
+  if (!src) return null; // the logo is switched off (PRINT_COAT_OF_ARMS=false)
   // logos are supplied in public/images/gepg/; hide the slot if the file is missing
   return <img src={src} alt="" className={className} onError={(e) => ((e.currentTarget.style.visibility = 'hidden'))} />;
 }
@@ -29,9 +30,11 @@ function Heading({ doc }: { doc: PrintBillDocument }) {
       <div className="gepg-doc-logos">
         <Logo src={doc.logos.coatOfArms} />
       </div>
-      <div className="gepg-doc-country">United Republic of Tanzania</div>
-      {doc.institution.name && <div className="gepg-doc-institution">{doc.institution.name}</div>}
-      {doc.institution.subtitle && <div className="gepg-doc-subtitle">{doc.institution.subtitle}</div>}
+      <div className="gepg-doc-names">
+        <div>The United Republic of Tanzania</div>
+        {doc.institution.subtitle && <div>{doc.institution.subtitle}</div>}
+        {doc.institution.name && <div>{doc.institution.name}</div>}
+      </div>
       <div className="gepg-doc-title">{doc.title}</div>
     </div>
   );
@@ -85,7 +88,7 @@ function Items({ doc }: { doc: PrintBillDocument }) {
 // the bill comes from this system, not from GePG, so the footer names the institution's own system
 function Footer({ doc }: { doc: PrintBillDocument }) {
   const name = doc.institution.name || 'TPFCS';
-  return <div className="gepg-doc-footer">{name} Payment Gateway Integration © {new Date().getFullYear()} All Rights Reserved</div>;
+  return <div className="gepg-doc-footer">{name} © {new Date().getFullYear()} All Rights Reserved</div>;
 }
 
 function HowToPay({ doc }: { doc: PrintBillDocument }) {

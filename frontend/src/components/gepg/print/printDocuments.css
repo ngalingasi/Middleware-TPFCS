@@ -38,24 +38,14 @@
   left: 50%;
   transform: translateX(-50%);
 }
-.gepg-doc-country {
-  color: #2a3f8f;
-  font-size: 12px;
+.gepg-doc-names {
   margin-top: 2mm;
-}
-.gepg-doc-country strong {
-  display: block;
-  font-size: 13px;
-}
-.gepg-doc-institution {
-  color: #2a3f8f;
+  color: #2b2b2b;
   font-weight: 700;
   font-size: 14px;
-  margin-top: 1mm;
-}
-.gepg-doc-subtitle {
-  font-size: 12px;
-  margin-top: 1mm;
+  line-height: 1.5;
+  text-transform: uppercase;
+  text-align: center;
 }
 .gepg-doc-title {
   font-size: 12px;

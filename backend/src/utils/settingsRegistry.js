@@ -189,6 +189,14 @@ const FIELDS = [
   },
 
   {
+    key: 'print_coat_of_arms', group: 'collection', env: ['PRINT_COAT_OF_ARMS'], default: 'true',
+    label: 'Coat of arms', abbr: 'Coat of arms on bills and receipts',
+    meaning: 'Show the coat of arms at the top of printed bills and receipts and in the middle of the bill QR code. Turn off to print without it, even when the logo file is there.',
+    example: 'Show', providedBy: 'You',
+    input: 'select', options: [{ value: 'true', label: 'Show' }, { value: 'false', label: 'Hide' }]
+  },
+
+  {
     key: 'gepg_ip', group: 'connection', env: ['GEPG_IP'], critical: true,
     label: 'GePG Host', abbr: 'Server address',
     meaning: 'Address of GePG\'s server: an IP address or host name (reached over the VPN), or a full address such as https://uat1.gepg.go.tz when GePG gives one.',
