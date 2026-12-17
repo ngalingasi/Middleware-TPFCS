@@ -10,6 +10,7 @@ const { authenticate } = require('../middleware/auth');
 const authController = require('../controllers/authController');
 const otpAuthController = require('../controllers/otpAuthController');
 const { requirePreauth } = require('../middleware/requirePreauth');
+const { clientIp } = require('../utils/clientIp');
 const { rateLimit, byIp, byLogin, byPreauthUser } = require('../middleware/rateLimit');
 
 // Brute-force limits (in memory, per process). nginx and fail2ban add a second layer in front of these.
@@ -20,9 +21,23 @@ const ipOtp       = rateLimit({ windowMs: TEN_MIN, max: 30, key: byIp('otp-ip'),
 const userSend    = rateLimit({ windowMs: TEN_MIN, max: 10, key: byPreauthUser('otp-send'),   message: 'Too many codes requested. Please wait a few minutes.' });
 const userVerify  = rateLimit({ windowMs: TEN_MIN, max: 15, key: byPreauthUser('otp-verify'), message: 'Too many wrong codes. Please wait a few minutes.' });
 
+// Password-only login skips the OTP step, so it is OFF unless ALLOW_PASSWORD_ONLY_LOGIN=true (break-glass,
+// e.g. while both SMS and email are down). Turn it back off afterwards. Every use is written to the log.
+function passwordOnlyLoginGate(req, res, next) {
+  if (process.env.ALLOW_PASSWORD_ONLY_LOGIN !== 'true') {
+    return res.status(403).json({
+      success: false,
+      message: 'Password-only sign-in is disabled. Please sign in with a one-time code.',
+    });
+  }
+  console.warn(`[SECURITY] password-only login used by "${req.body && req.body.username}" from ${clientIp(req)}`);
+  next();
+}
+
 router.post(
   '/login',
   ipPassword,
+  passwordOnlyLoginGate,
   loginPassword,
   [
     body('username').notEmpty().withMessage('Username is required'),
