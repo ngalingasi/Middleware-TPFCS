@@ -236,6 +236,7 @@ export default function GepgSignInForm() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [preauthToken, setPreauthToken] = useState('');
   const [channels, setChannels] = useState<OtpChannel[]>([]);
   const [selectedChannel, setSelectedChannel] = useState<OtpChannel | null>(null);
   const [maskedContact, setMaskedContact] = useState('');
@@ -254,6 +255,18 @@ export default function GepgSignInForm() {
 
   const resetOtp = () => setOtpDigits(Array(OTP_LENGTH).fill(''));
 
+  // the pre-auth token lasts a few minutes; once it is gone the password step has to be repeated
+  const handlePreauthExpired = (err: any) => {
+    if (err?.response?.data?.code !== 'PREAUTH_EXPIRED') return false;
+    setPreauthToken('');
+    setChannels([]);
+    setSelectedChannel(null);
+    resetOtp();
+    setStep('credentials');
+    setError('Your sign-in session expired. Please enter your password again.');
+    return true;
+  };
+
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -264,6 +277,7 @@ export default function GepgSignInForm() {
         setStep('must-change-password');
         return;
       }
+      setPreauthToken(data.data.preauthToken);
       setChannels(data.data.channels);
       setStep('channel');
     } catch (err: any) {
@@ -278,7 +292,7 @@ export default function GepgSignInForm() {
     setLoading(true);
     setSelectedChannel(channel);
     try {
-      const { data } = await gepgAuthApi.sendOtp(username, channel.type);
+      const { data } = await gepgAuthApi.sendOtp(preauthToken, channel.type);
       setMaskedContact(data.data.maskedContact);
       resetOtp();
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
@@ -286,6 +300,7 @@ export default function GepgSignInForm() {
       // the boxes mount on the step change, so focus the first one afterwards
       setTimeout(() => otpInputsRef.current[0]?.focus(), 0);
     } catch (err: any) {
+      if (handlePreauthExpired(err)) return;
       setError(err?.response?.data?.message ?? 'Failed to send OTP. Please try again.');
     } finally {
       setLoading(false);
@@ -326,11 +341,12 @@ export default function GepgSignInForm() {
     setError('');
     setLoading(true);
     try {
-      const { data } = await gepgAuthApi.verifyOtp(username, code);
+      const { data } = await gepgAuthApi.verifyOtp(preauthToken, code);
       login(data.data.user, data.data.token);
       toast.success('Signed in', `Welcome back, ${data.data.user.full_name}`);
       navigate('/');
     } catch (err: any) {
+      if (handlePreauthExpired(err)) return;
       setError(err?.response?.data?.message ?? 'Invalid or expired OTP. Please request a new one.');
       resetOtp();
       setTimeout(() => otpInputsRef.current[0]?.focus(), 0);
@@ -365,6 +381,7 @@ export default function GepgSignInForm() {
   const backToCredentials = () => {
     setError('');
     setStep('credentials');
+    setPreauthToken('');
     setChannels([]);
     setSelectedChannel(null);
     resetOtp();

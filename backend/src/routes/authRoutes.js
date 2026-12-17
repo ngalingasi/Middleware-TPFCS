@@ -9,9 +9,21 @@ const { body } = require('express-validator');
 const { authenticate } = require('../middleware/auth');
 const authController = require('../controllers/authController');
 const otpAuthController = require('../controllers/otpAuthController');
+const { requirePreauth } = require('../middleware/requirePreauth');
+const { rateLimit, byIp, byLogin, byPreauthUser } = require('../middleware/rateLimit');
+
+// Brute-force limits (in memory, per process). nginx and fail2ban add a second layer in front of these.
+const TEN_MIN = 10 * 60 * 1000;
+const ipPassword  = rateLimit({ windowMs: TEN_MIN, max: 20, key: byIp('pw-ip'),    message: 'Too many sign-in attempts. Please wait a few minutes.' });
+const loginPassword = rateLimit({ windowMs: TEN_MIN, max: 10, key: byLogin('pw-login'), message: 'Too many sign-in attempts for this account. Please wait a few minutes.' });
+const ipOtp       = rateLimit({ windowMs: TEN_MIN, max: 30, key: byIp('otp-ip'),   message: 'Too many attempts. Please wait a few minutes.' });
+const userSend    = rateLimit({ windowMs: TEN_MIN, max: 10, key: byPreauthUser('otp-send'),   message: 'Too many codes requested. Please wait a few minutes.' });
+const userVerify  = rateLimit({ windowMs: TEN_MIN, max: 15, key: byPreauthUser('otp-verify'), message: 'Too many wrong codes. Please wait a few minutes.' });
 
 router.post(
   '/login',
+  ipPassword,
+  loginPassword,
   [
     body('username').notEmpty().withMessage('Username is required'),
     body('password').notEmpty().withMessage('Password is required')
@@ -25,6 +37,8 @@ router.post('/logout', authenticate, authController.logout);
 
 router.post(
   '/validate-credentials',
+  ipPassword,
+  loginPassword,
   [
     body('login').notEmpty().withMessage('Username or email is required'),
     body('password').notEmpty().withMessage('Password is required')
@@ -32,10 +46,13 @@ router.post(
   otpAuthController.validateCredentials
 );
 
+// send-otp and verify-otp take the pre-auth token from validate-credentials, not a bare username
 router.post(
   '/send-otp',
+  ipOtp,
+  requirePreauth,
+  userSend,
   [
-    body('login').notEmpty().withMessage('Username or email is required'),
     body('channel').isIn(['email', 'sms']).withMessage('channel must be "email" or "sms"')
   ],
   otpAuthController.sendOtp
@@ -43,8 +60,10 @@ router.post(
 
 router.post(
   '/verify-otp',
+  ipOtp,
+  requirePreauth,
+  userVerify,
   [
-    body('login').notEmpty().withMessage('Username or email is required'),
     body('otp').isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits').isNumeric().withMessage('OTP must be numeric')
   ],
   otpAuthController.verifyOtp

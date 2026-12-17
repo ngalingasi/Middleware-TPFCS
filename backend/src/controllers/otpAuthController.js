@@ -3,7 +3,9 @@
 // │ OTP auth controller
 // └──────────────────────────────────────────────────────────────────────────┘
 
+const crypto = require('crypto');
 const { clientIp } = require('../utils/clientIp');
+const { signPreauth } = require('../utils/otpToken');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { validationResult } = require('express-validator');
@@ -14,9 +16,13 @@ const emailService = require('../services/emailService');
 const smsService = require('../services/smsService');
 
 const OTP_EXPIRY_MINUTES = parseInt(process.env.OTP_EXPIRY_MINUTES || '10', 10);
+const OTP_MAX_ATTEMPTS = parseInt(process.env.OTP_MAX_ATTEMPTS || '5', 10);
+const OTP_RESEND_COOLDOWN_SECONDS = parseInt(process.env.OTP_RESEND_COOLDOWN_SECONDS || '60', 10);
+const OTP_MAX_PER_HOUR = parseInt(process.env.OTP_MAX_PER_HOUR || '5', 10);
 
+// crypto.randomInt, not Math.random: the OTP must not be predictable
 function generateOtp() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(crypto.randomInt(100000, 1000000));
 }
 
 function maskEmail(email) {
@@ -70,7 +76,7 @@ async function validateCredentials(req, res) {
     return res.json({
       success: true,
       message: 'Credentials valid. Please choose an OTP delivery channel.',
-      data: { channels },
+      data: { channels, preauthToken: signPreauth(user.id) },
     });
   } catch (error) {
     console.error('validateCredentials error:', error);
@@ -86,17 +92,28 @@ async function sendOtp(req, res) {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { login, channel } = req.body;
+    const { channel } = req.body;
 
     if (!['email', 'sms'].includes(channel)) {
       return res.status(400).json({ success: false, message: 'channel must be "email" or "sms"' });
     }
 
-    const user = await User.findByUsernameOrEmail(login);
-
-    // Don't reveal whether the account exists
+    // req.preauth comes from requirePreauth: the password step was passed in the last few minutes
+    const user = await User.findById(req.preauth.userId);
     if (!user || user.status !== 'ACTIVE') {
-      return res.json({ success: true, message: 'If the account exists, an OTP has been sent' });
+      return res.status(401).json({ success: false, code: 'PREAUTH_EXPIRED', message: 'Session expired. Please sign in again.' });
+    }
+
+    // cooldown + hourly cap per account: each send costs an SMS / email and gives an attacker fresh guesses
+    const stats = await Otp.sendStats({ email: user.email });
+    if (stats.secondsSinceLast !== null && stats.secondsSinceLast < OTP_RESEND_COOLDOWN_SECONDS) {
+      const retryAfter = OTP_RESEND_COOLDOWN_SECONDS - stats.secondsSinceLast;
+      res.set('Retry-After', String(retryAfter));
+      return res.status(429).json({ success: false, message: `Please wait ${retryAfter}s before requesting another code.`, retryAfter });
+    }
+    if (stats.lastHour >= OTP_MAX_PER_HOUR) {
+      res.set('Retry-After', '3600');
+      return res.status(429).json({ success: false, message: 'Too many codes requested. Please try again later.', retryAfter: 3600 });
     }
 
     Otp.cleanExpired().catch(() => {});
@@ -130,7 +147,7 @@ async function sendOtp(req, res) {
     });
   } catch (error) {
     console.error('sendOtp error:', error);
-    res.status(500).json({ success: false, message: error.message || 'Failed to send OTP' });
+    res.status(500).json({ success: false, message: 'Failed to send OTP' });
   }
 }
 
@@ -141,17 +158,22 @@ async function verifyOtp(req, res) {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { login, otp } = req.body;
+    const { otp } = req.body;
 
-    const user = await User.findByUsernameOrEmail(login);
+    const user = await User.findById(req.preauth.userId);
     if (!user || user.status !== 'ACTIVE') {
-      return res.status(401).json({ success: false, message: 'Invalid or expired OTP' });
+      return res.status(401).json({ success: false, code: 'PREAUTH_EXPIRED', message: 'Session expired. Please sign in again.' });
     }
 
-    const validOtp = await Otp.findValid({ email: user.email, otpCode: otp });
-    if (!validOtp) {
-      return res.status(401).json({ success: false, message: 'Invalid or expired OTP. Please request a new one.' });
+    const check = await Otp.checkCode({ email: user.email, otpCode: otp, maxAttempts: OTP_MAX_ATTEMPTS });
+    if (!check.ok) {
+      const message = check.reason === 'locked'
+        ? 'Too many wrong codes. Please request a new one.'
+        : 'Invalid or expired OTP. Please request a new one.';
+      return res.status(401).json({ success: false, message });
     }
+
+    const validOtp = { id: check.id };
 
     await Otp.markUsed(validOtp.id);
 

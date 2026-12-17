@@ -34,6 +34,7 @@ export interface OtpChannel {
 
 export interface ValidateCredentialsData {
   channels: OtpChannel[];
+  preauthToken: string; // short-lived; send-otp and verify-otp require it
 }
 
 export interface SendOtpData {

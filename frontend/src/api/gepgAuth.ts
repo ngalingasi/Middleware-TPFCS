@@ -34,9 +34,10 @@ export const gepgAuthApi = {
       { login, password }
     ),
 
-  sendOtp: (login: string, channel: 'email' | 'sms') =>
-    gepgClient.post<GepgApiResponse<SendOtpData>>('/auth/send-otp', { login, channel }),
+  // steps 2 and 3 take the preauthToken from validate-credentials (the server no longer accepts a bare username)
+  sendOtp: (preauthToken: string, channel: 'email' | 'sms') =>
+    gepgClient.post<GepgApiResponse<SendOtpData>>('/auth/send-otp', { preauthToken, channel }),
 
-  verifyOtp: (login: string, otp: string) =>
-    gepgClient.post<GepgApiResponse<GepgLoginResponse>>('/auth/verify-otp', { login, otp }),
+  verifyOtp: (preauthToken: string, otp: string) =>
+    gepgClient.post<GepgApiResponse<GepgLoginResponse>>('/auth/verify-otp', { preauthToken, otp }),
 };

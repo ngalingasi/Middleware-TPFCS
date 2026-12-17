@@ -277,6 +277,9 @@ CREATE TABLE IF NOT EXISTS otp_verifications (
   INDEX idx_expires_at (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- wrong guesses spent against this OTP; verify-otp kills the code once the limit is reached
+ALTER TABLE otp_verifications ADD COLUMN IF NOT EXISTS attempts TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER used;
+
 -- API keys table — for machine-to-machine access to this bridge's REST API
 -- (separate from user_sessions, which is for the dashboard's human JWT login)
 CREATE TABLE IF NOT EXISTS api_keys (
