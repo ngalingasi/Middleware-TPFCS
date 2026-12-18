@@ -25,8 +25,12 @@
 .gepg-doc-logos {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   min-height: 24mm;
+}
+/* stays on the right even when the coat of arms on the left is switched off */
+.gepg-doc-logos .gepg-doc-logo-right {
+  margin-left: auto;
 }
 .gepg-doc-logos img {
   max-height: 26mm;

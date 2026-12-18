@@ -16,6 +16,7 @@ const settings = require('./settingsService');
 
 // `get` looks a setting up by key (saved value, then .env); tests pass their own
 function readConfig(get = settings.get) {
+  const coatOfArms = String(get('print_coat_of_arms')).toLowerCase() === 'false' ? '' : (process.env.PRINT_LOGO_COAT_OF_ARMS || '/images/branding/coat-of-arms.png');
   return {
     institutionName: get('gepg_sp_name'),
     institutionSubtitle: get('gepg_sp_subtitle'),
@@ -30,10 +31,12 @@ function readConfig(get = settings.get) {
       swiftCode: get('gepg_transfer_swift_code')
     },
     // logo files are served by the frontend
-    // an empty path means "print no coat of arms" (PRINT_COAT_OF_ARMS=false), even when the file exists
+    // an empty path means "print none" (PRINT_COAT_OF_ARMS=false, or PRINT_QR_LOGO=false for the QR code), even when the file exists
     logos: {
-      coatOfArms: String(get('print_coat_of_arms')).toLowerCase() === 'false' ? '' : (process.env.PRINT_LOGO_COAT_OF_ARMS || '/images/branding/coat-of-arms.png'),
-      gepg: process.env.PRINT_LOGO_GEPG || '/images/gepg/gepg-logo.png'
+      coatOfArms: coatOfArms,
+      qrLogo: String(get('print_qr_logo')).toLowerCase() === 'false' ? '' : coatOfArms,
+      // the institution's own logo, printed top right
+      institution: process.env.PRINT_LOGO_INSTITUTION || '/images/branding/tpfcs-logo.png'
     }
   };
 }

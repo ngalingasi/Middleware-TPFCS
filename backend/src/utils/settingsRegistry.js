@@ -197,6 +197,14 @@ const FIELDS = [
   },
 
   {
+    key: 'print_qr_logo', group: 'collection', env: ['PRINT_QR_LOGO'], default: 'true',
+    label: 'Coat of arms in the QR code', abbr: 'Logo in the middle of the bill QR code',
+    meaning: 'Put the coat of arms in the middle of the QR code on printed bills. Turn off if a payer\'s phone app has trouble scanning it. It also stays off when the coat of arms is hidden everywhere.',
+    example: 'Show', providedBy: 'You',
+    input: 'select', options: [{ value: 'true', label: 'Show' }, { value: 'false', label: 'Hide' }]
+  },
+
+  {
     key: 'gepg_ip', group: 'connection', env: ['GEPG_IP'], critical: true,
     label: 'GePG Host', abbr: 'Server address',
     meaning: 'Address of GePG\'s server: an IP address or host name (reached over the VPN), or a full address such as https://uat1.gepg.go.tz when GePG gives one.',

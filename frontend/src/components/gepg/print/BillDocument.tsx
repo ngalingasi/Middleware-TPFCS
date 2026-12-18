@@ -5,6 +5,7 @@
 
 import type { ReactNode } from 'react';
 import type { PrintBillDocument } from '../../../types/gepg';
+import { titleCase } from './printText';
 import './printDocuments.css';
 
 function Row({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) {
@@ -29,6 +30,7 @@ function Heading({ doc }: { doc: PrintBillDocument }) {
     <div className="gepg-doc-head">
       <div className="gepg-doc-logos">
         <Logo src={doc.logos.coatOfArms} />
+        <Logo src={doc.logos.institution} className="gepg-doc-logo-right" />
       </div>
       <div className="gepg-doc-names">
         <div>The United Republic of Tanzania</div>
@@ -49,7 +51,7 @@ function Qr({ doc }: { doc: PrintBillDocument }) {
         <>
           <div className="gepg-doc-qr-box">
             <img src={doc.qr.image} alt="GePG payment QR code" />
-            <Logo src={doc.logos.coatOfArms} className="gepg-doc-qr-logo" />
+            <Logo src={doc.logos.qrLogo} className="gepg-doc-qr-logo" />
           </div>
           <div>{doc.qr.caption}</div>
         </>
@@ -87,7 +89,7 @@ function Items({ doc }: { doc: PrintBillDocument }) {
 
 // the bill comes from this system, not from GePG, so the footer names the institution's own system
 function Footer({ doc }: { doc: PrintBillDocument }) {
-  const name = doc.institution.name || 'TPFCS';
+  const name = titleCase(doc.institution.name || 'TPFCS');
   return <div className="gepg-doc-footer">{name} © {new Date().getFullYear()} All Rights Reserved</div>;
 }
 

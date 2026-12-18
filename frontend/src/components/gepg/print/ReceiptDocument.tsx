@@ -5,6 +5,7 @@
 
 import type { ReactNode } from 'react';
 import type { PrintReceiptDocument } from '../../../types/gepg';
+import { titleCase } from './printText';
 import './printDocuments.css';
 
 function Row({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) {
@@ -16,9 +17,9 @@ function Row({ label, children, strong }: { label: string; children: ReactNode; 
   );
 }
 
-function Logo({ src }: { src: string }) {
+function Logo({ src, className }: { src: string; className?: string }) {
   if (!src) return null; // the logo is switched off (PRINT_COAT_OF_ARMS=false)
-  return <img src={src} alt="" onError={(e) => ((e.currentTarget.style.visibility = 'hidden'))} />;
+  return <img src={src} alt="" className={className} onError={(e) => ((e.currentTarget.style.visibility = 'hidden'))} />;
 }
 
 // Appendix 1: GePG exchequer receipt
@@ -30,6 +31,7 @@ export default function ReceiptDocument({ doc }: { doc: PrintReceiptDocument }) 
       <div className="gepg-doc-head">
         <div className="gepg-doc-logos">
           <Logo src={doc.logos.coatOfArms} />
+          <Logo src={doc.logos.institution} className="gepg-doc-logo-right" />
         </div>
         <div className="gepg-doc-names">
           <div>The United Republic of Tanzania</div>
@@ -87,7 +89,7 @@ export default function ReceiptDocument({ doc }: { doc: PrintReceiptDocument }) 
 
       <table className="gepg-doc-rows" style={{ marginTop: '4mm' }}>
         <tbody>
-          <Row label="Bill Reference">{receipt.billReference}</Row>
+          <Row label="Payment Reference">{receipt.billReference}</Row>
           <Row label="Payment Control Number" strong>
             {receipt.controlNumber}
           </Row>
@@ -106,7 +108,7 @@ export default function ReceiptDocument({ doc }: { doc: PrintReceiptDocument }) 
         </tbody>
       </table>
 
-      <div className="gepg-doc-footer">{doc.institution.name || 'TPFCS'} © {new Date().getFullYear()} All Rights Reserved</div>
+      <div className="gepg-doc-footer">{titleCase(doc.institution.name || 'TPFCS')} © {new Date().getFullYear()} All Rights Reserved</div>
     </div>
   );
 }

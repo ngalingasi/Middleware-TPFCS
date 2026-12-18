@@ -331,7 +331,7 @@ export interface PrintBillDocument {
   type: 'bill' | 'transfer';
   title: string;
   institution: PrintInstitution;
-  logos: { coatOfArms: string; gepg: string };
+  logos: { coatOfArms: string; qrLogo: string; institution: string };
   bill: {
     controlNumber: string;
     paymentReference: string;
@@ -369,7 +369,7 @@ export interface PrintReceiptDocument {
   title: string;
   titleSw: string;
   institution: PrintInstitution;
-  logos: { coatOfArms: string; gepg: string };
+  logos: { coatOfArms: string; qrLogo: string; institution: string };
   receipt: {
     receiptNumber: string;
     receivedFrom: string;
