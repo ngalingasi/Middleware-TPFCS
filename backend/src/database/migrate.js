@@ -228,7 +228,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password TINYINT(1) NOT N
 CREATE TABLE IF NOT EXISTS user_sessions (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
-  token VARCHAR(191) UNIQUE NOT NULL,
+  token VARCHAR(512) UNIQUE NOT NULL,
   ip_address VARCHAR(45),
   user_agent TEXT,
   expires_at DATETIME NOT NULL,
@@ -544,6 +544,8 @@ CREATE TABLE IF NOT EXISTS digest_deliveries (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- messages the bridge sends to payers (the control number by SMS); the phone is stored masked
+-- a login token is ~190 characters and grows with the user name; 191 was too tight and made login fail with a 500
+ALTER TABLE user_sessions MODIFY token VARCHAR(512) NOT NULL;
 ALTER TABLE bills ADD COLUMN IF NOT EXISTS payer_sms_sent_at DATETIME NULL AFTER origin;
 CREATE TABLE IF NOT EXISTS payer_messages (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,

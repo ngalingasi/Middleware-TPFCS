@@ -662,7 +662,7 @@ INSERT INTO `users` (`id`, `username`, `email`, `password`, `full_name`, `mobile
 CREATE TABLE `user_sessions` (
   `id` int NOT NULL,
   `user_id` int NOT NULL,
-  `token` varchar(191) COLLATE utf8mb4_general_ci NOT NULL,
+  `token` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
   `ip_address` varchar(45) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `user_agent` text COLLATE utf8mb4_general_ci,
   `expires_at` datetime NOT NULL,
